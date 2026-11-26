@@ -14,7 +14,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --lang \"${lang}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --name \"${license_name}\" --key \"${license_key}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --lang \"${lang}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --zoom \"${zoom}\" --name \"${license_name}\" --key \"${license_key}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -221,6 +221,13 @@
                     "desc": "How many surrounding tags are included into prompt for AI. For Number 2 1 before and 1 after is taken. Custom prompt does not fill surrounding tags.",
                     "type": "int",
                     "value": "2"
+                },
+                {
+                    "title": "Rendering Zoom Level",
+                    "name": "zoom",
+                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
+                    "type": "float",
+                    "value": "2.0"
                 }
             ],
             "params": [
@@ -777,7 +784,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-table-summary --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --lang \"${lang}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --name \"${license_name}\" --key \"${license_key}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-table-summary --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --lang \"${lang}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --zoom \"${zoom}\" --name \"${license_name}\" --key \"${license_key}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -984,6 +991,13 @@
                     "desc": "How many surrounding tags are included into prompt for AI. For Number 2 1 before and 1 after is taken. Custom prompt does not fill surrounding tags.",
                     "type": "int",
                     "value": "2"
+                },
+                {
+                    "title": "Rendering Zoom Level",
+                    "name": "zoom",
+                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
+                    "type": "float",
+                    "value": "2.0"
                 }
             ],
             "params": [
@@ -1295,7 +1309,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-mathml --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --mathml-version \"${mathml_version}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --name \"${license_name}\" --key \"${license_key}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-mathml --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --mathml-version \"${mathml_version}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --zoom \"${zoom}\" --name \"${license_name}\" --key \"${license_key}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -1448,6 +1462,13 @@
                     "desc": "How many surrounding tags are included into prompt for AI. For Number 2 1 before and 1 after is taken. Custom prompt does not fill surrounding tags.",
                     "type": "int",
                     "value": "2"
+                },
+                {
+                    "title": "Rendering Zoom Level",
+                    "name": "zoom",
+                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
+                    "type": "float",
+                    "value": "2.0"
                 }
             ],
             "params": [

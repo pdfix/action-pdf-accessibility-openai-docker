@@ -24,6 +24,7 @@ from exceptions import (
     ArgumentOpenAIKeyException,
     ArgumentOutputExtensionException,
     ArgumentOutputFolderNotExistsException,
+    ArgumentZoomException,
     ExpectedException,
     InvalidRegexOrTemplateException,
 )
@@ -40,6 +41,7 @@ DEFAULT_MATHML_VERSION: str = "mathml-4"
 DEFAULT_OVERWRITE: bool = False
 DEFAULT_TAGS_COUNT: int = 2
 DEFAULT_VERBOSE: bool = False
+DEFAULT_ZOOM: float = 2.0
 DEFAULT_TAGS_ALT_TEXT: str = "Figure|Formula"
 DEFAULT_TAGS_TABLE: str = "Table"
 DEFAULT_TAGS_MATHML: str = "Formula"
@@ -135,6 +137,13 @@ def set_arguments(
                     type=int,
                     default=DEFAULT_TAGS_COUNT,
                     help="How many surrounding tags information is used in prompt (works only with pdf files).",
+                )
+            case "zoom":
+                parser.add_argument(
+                    "--zoom",
+                    type=float,
+                    default=DEFAULT_ZOOM,
+                    help="Zoom level for rendering tags into images, from 1.0 to 4.0 (PDF -> PDF only, default: 2.0).",
                 )
             case "verbose":
                 parser.add_argument("-v", "--verbose", type=str2bool, default=DEFAULT_VERBOSE, help="Verbose output")
@@ -281,12 +290,23 @@ def check_input_xml(input_path: str) -> None:
         raise ArgumentInputNotXmlException(input_path)
 
 
+def check_zoom(zoom: float) -> None:
+    """
+    Check the rendering zoom level.
+
+    Args:
+        zoom (float): Zoom level for rendering the tags.
+    """
+    if zoom < 1.0 or zoom > 4.0:
+        raise ArgumentZoomException()
+
+
 def run_subcommand(args) -> None:
     # Print everything into console
     if args.verbose:
         set_console_level(logging.DEBUG)
 
-    # Check order as in other actions: output extension, output folder, input, params, then keys
+    # Check order as in other actions: output extension, output folder, input, zoom, params, then keys
     extensions, message = OUTPUT_EXTENSIONS[args.command]
     output_extension: str = check_output_file(args.output, extensions, message)
     if output_extension == ".pdf":
@@ -295,6 +315,7 @@ def run_subcommand(args) -> None:
         check_input_xml(args.input)
     else:
         check_input_image(args.input)
+    check_zoom(args.zoom)
 
     tag_filter: str | Path | dict = resolve_regex_template(args) if output_extension == ".pdf" else ""
 
@@ -338,6 +359,7 @@ def process_cli(args, regex_template: str | Path) -> None:
             regex_template,
             prompt_creator,
             args.tags_count,
+            args.zoom,
         )
     elif is_xml_input:
         process_xml(args.openai_key, args.input, args.output, args.model, lang, prompt_creator)
@@ -371,6 +393,7 @@ def main():
             "overwrite",
             "prompt",
             "tags-count",
+            "zoom",
             "verbose",
         ],
     )
@@ -396,6 +419,7 @@ def main():
             "overwrite",
             "prompt",
             "tags-count",
+            "zoom",
             "verbose",
         ],
         True,
@@ -422,6 +446,7 @@ def main():
             "overwrite",
             "prompt",
             "tags-count",
+            "zoom",
             "verbose",
         ],
     )

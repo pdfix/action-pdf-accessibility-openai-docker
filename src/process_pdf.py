@@ -71,6 +71,7 @@ def process_pdf(
     regex_template: str | Path,
     prompt_creator: PromptCreator,
     surround_tags_count: int,
+    zoom: float,
 ) -> None:
     ProcessPdf(
         subcommand,
@@ -86,6 +87,7 @@ def process_pdf(
         regex_template,
         prompt_creator,
         surround_tags_count,
+        zoom,
     ).process()
 
 
@@ -107,6 +109,7 @@ class ProcessPdf:
         regex_template: str | Path,
         prompt_creator: PromptCreator,
         surround_tags_count: int,
+        zoom: float,
     ) -> None:
         """
         Initialize the ProcessPdf class.
@@ -125,6 +128,7 @@ class ProcessPdf:
             regex_template (str | Path): Regex or path to template JSON for matching tags.
             prompt_creator (PromptCreator): The prompt creator.
             surround_tags_count (int): The number of tags to surround.
+            zoom (float): Zoom level for rendering the tags.
         """
         self.subcommand: str = subcommand
         self.license_name: Optional[str] = license_name
@@ -139,6 +143,7 @@ class ProcessPdf:
         self.regex_template: str | Path = regex_template
         self.prompt_creator: PromptCreator = prompt_creator
         self.tags_from_left: int = int(surround_tags_count / 2)
+        self.zoom: float = zoom
 
         self.pdfix: Optional[Pdfix] = None
         self.doc: Optional[PdfDoc] = None
@@ -388,7 +393,7 @@ class ProcessPdf:
                 logger.warning(f"Skipping [{element_log_id}] on page {page_num + 1}: can't determine the bounding box")
                 return
 
-            data: bytearray = render_page(self.pdfix, self.doc, page_num, bbox, 1)
+            data: bytearray = render_page(self.pdfix, self.doc, page_num, bbox, self.zoom)
             base64_image: str = f"data:image/jpeg;base64,{base64.b64encode(data).decode('utf-8')}"
 
             prompt: PromptCreator = self.prompt_creator.clone()
