@@ -9,10 +9,8 @@ SUPPORTED_IMAGE_EXT: str = ".jpg .jpeg .png .bmp"
 DEFAULT_OPENAI_MODEL: str = "gpt-4o-mini"
 OPENAI_MODELS: tuple[str, ...] = (
     "chat-latest",
-    "gpt-4-turbo",
     "gpt-4.1",
     "gpt-4.1-mini",
-    "gpt-4.1-nano",
     "gpt-4o",
     "gpt-4o-mini",
     "gpt-5",
@@ -26,8 +24,5 @@ OPENAI_MODELS: tuple[str, ...] = (
     "gpt-5.6-sol",
     "gpt-5.6-terra",
     "gpt-6-astra",
-    "o1",
     "o3",
-    "o3-mini",
-    "o4-mini",
 )

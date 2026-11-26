@@ -51,16 +51,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -102,16 +96,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
@@ -332,16 +317,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -383,16 +362,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
@@ -577,16 +547,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -628,16 +592,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
@@ -821,16 +776,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -872,16 +821,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
@@ -1102,16 +1042,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -1153,16 +1087,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
@@ -1346,16 +1271,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -1397,16 +1316,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
@@ -1573,16 +1483,10 @@
                             "value": "chat-latest"
                         },
                         {
-                            "value": "gpt-4-turbo"
-                        },
-                        {
                             "value": "gpt-4.1"
                         },
                         {
                             "value": "gpt-4.1-mini"
-                        },
-                        {
-                            "value": "gpt-4.1-nano"
                         },
                         {
                             "value": "gpt-4o"
@@ -1624,16 +1528,7 @@
                             "value": "gpt-6-astra"
                         },
                         {
-                            "value": "o1"
-                        },
-                        {
                             "value": "o3"
-                        },
-                        {
-                            "value": "o3-mini"
-                        },
-                        {
-                            "value": "o4-mini"
                         }
                     ]
                 },
