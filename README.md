@@ -33,7 +33,6 @@ docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest
 - `generate-alt-text`: Alternate text for figures and formulas (PDF → PDF, image → TXT, MathML XML → TXT)
 - `generate-table-summary`: Table summaries (PDF → PDF, image → TXT)
 - `generate-mathml`: MathML for formulas (PDF → PDF, image → XML)
-- `config`: Save the PDFix Desktop configuration (`-o` file, or print it)
 
 The output extension selects the mode: `.pdf` processes the tags of a tagged PDF, `.txt` / `.xml` processes one image (JPG, JPEG, PNG or BMP) or, for `generate-alt-text`, one MathML XML file.
 
