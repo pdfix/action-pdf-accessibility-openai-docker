@@ -5,7 +5,7 @@ from openai.types.chat.chat_completion import Choice
 from tqdm import tqdm
 
 from ai import openai_prompt_with_image
-from exceptions import OpenAIInvalidMathmlException
+from exceptions import OpenAIInvalidMathmlException, OpenAINoTextException
 from page_renderer import get_image_bytes
 from prompt import PromptCreator
 from utils import clean_mathml
@@ -45,7 +45,9 @@ def process_image(
         response: Choice = openai_prompt_with_image(
             base64_image, openai_key, model, lang, mathml_version, prompt_creator
         )
-        output: str = response.message.content if response.message.content else ""
+        output: str = response.message.content.strip() if response.message.content else ""
+        if not output:
+            raise OpenAINoTextException(input_path)
         if subcommand == "generate-mathml":
             mathml: Optional[str] = clean_mathml(output)
             if mathml is None:

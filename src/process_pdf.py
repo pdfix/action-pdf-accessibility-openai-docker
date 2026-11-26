@@ -31,6 +31,7 @@ from exceptions import (
     OPENAI_STOP_EXCEPTIONS,
     ExpectedException,
     OpenAIInvalidMathmlException,
+    OpenAINoTextException,
     PdfixFailedToLoadTemplateException,
     PdfixFailedToOpenException,
     PdfixFailedToSaveException,
@@ -367,9 +368,9 @@ class ProcessPdf:
             )
 
             content: Optional[str] = response.message.content
-            if not content:
-                logger.warning(f"Skipping [{element_log_id}] on page {page_num + 1}: OpenAI returned no text")
-                return
+            if not content or not content.strip():
+                raise OpenAINoTextException(f"on page {page_num + 1}")
+            content = content.strip()
 
             if self.subcommand == "generate-alt-text":
                 set_alternate_text(element, content)

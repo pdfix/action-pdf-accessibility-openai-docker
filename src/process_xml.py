@@ -2,6 +2,7 @@ from openai.types.chat.chat_completion import Choice
 from tqdm import tqdm
 
 from ai import openai_prompt_with_xml
+from exceptions import OpenAINoTextException
 from prompt import PromptCreator
 
 
@@ -28,7 +29,9 @@ def process_xml(
         progress_bar.update(10)
 
         response: Choice = openai_prompt_with_xml(xml_data, openai_key, model, lang, prompt_creator)
-        output: str = response.message.content if response.message.content else ""
+        output: str = response.message.content.strip() if response.message.content else ""
+        if not output:
+            raise OpenAINoTextException(input_path)
 
         with open(output_path, "w", encoding="utf-8") as output_file:
             output_file.write(output)
