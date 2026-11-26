@@ -8,7 +8,6 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
-from xml.etree import ElementTree
 
 from PIL import Image
 
@@ -35,6 +34,7 @@ from process_image import process_image
 from process_pdf import process_pdf
 from process_xml import process_xml
 from prompt import PromptCreator
+from utils import clean_mathml
 
 DEFAULT_LANG: str = "English"
 DEFAULT_MATHML_VERSION: str = "mathml-4"
@@ -275,7 +275,7 @@ def check_input_image(input_path: str) -> None:
 
 def check_input_xml(input_path: str) -> None:
     """
-    Check that the input is an existing XML file with MathML (root element math).
+    Check that the input is an existing XML file with well-formed MathML (root element math).
 
     Args:
         input_path (str): Path to the input XML file.
@@ -284,11 +284,11 @@ def check_input_xml(input_path: str) -> None:
     if path.suffix.lower() != ".xml" or not path.is_file():
         raise ArgumentInputNotXmlException(input_path)
     try:
-        root: ElementTree.Element = ElementTree.parse(path).getroot()
-    except (ElementTree.ParseError, UnicodeDecodeError):
+        text: str = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
         raise ArgumentInputNotXmlException(input_path)
-    # Tag is "math" or "{http://www.w3.org/1998/Math/MathML}math"
-    if root.tag.split("}")[-1] != "math":
+    # Also MathML that older versions saved with code fences or named entities (&lambda;)
+    if clean_mathml(text) is None:
         raise ArgumentInputNotXmlException(input_path)
 
 
