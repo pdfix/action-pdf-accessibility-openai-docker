@@ -13,7 +13,7 @@ from exceptions import (
 from logger import get_logger
 from prompt import PromptCreator
 
-logger: logging.Logger = get_logger()
+logger: logging.Logger = get_logger("app_logger")
 
 
 def openai_prompt_with_image(

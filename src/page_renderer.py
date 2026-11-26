@@ -102,21 +102,20 @@ def render_page(pdfix: Pdfix, doc: PdfDoc, page_num: int, bbox: PdfRect, zoom: f
     return data
 
 
-def get_image_bytes(image_path: str) -> Optional[bytes]:
-    try:
-        with Image.open(image_path) as image_file:
-            image: Image.Image = image_file
+def get_image_bytes(image_path: str) -> bytes:
+    """
+    Read an image file and convert it to JPEG.
 
-            # Remove transparency
-            if image.mode in ("RGBA", "P"):
-                image = image.convert("RGB")
+    Args:
+        image_path (str): Path to the image file (checked before processing).
 
-            # Save as jpg to bytearray
-            buffered: io.BytesIO = io.BytesIO()
-            image.save(buffered, format="JPEG")
+    Returns:
+        JPEG image data.
+    """
+    with Image.open(image_path) as image_file:
+        # JPEG has no transparency and no palette
+        image: Image.Image = image_file.convert("RGB") if image_file.mode != "RGB" else image_file
 
-            return buffered.getvalue()
-    except Exception:
-        raise
-
-    return None
+        buffered: io.BytesIO = io.BytesIO()
+        image.save(buffered, format="JPEG")
+        return buffered.getvalue()

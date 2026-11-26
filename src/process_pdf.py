@@ -28,7 +28,6 @@ from tqdm import tqdm
 from ai import openai_prompt_with_image
 from constants import PROGRESS_FIRST_STEP, PROGRESS_SECOND_STEP, PROGRESS_THIRD_STEP
 from exceptions import (
-    ArgumentUnknownCommandException,
     ExpectedException,
     OpenAIAuthenticationException,
     PdfixFailedToLoadTemplateException,
@@ -51,7 +50,7 @@ from utils_sdk import (
     set_table_summary,
 )
 
-logger: logging.Logger = get_logger()
+logger: logging.Logger = get_logger("app_logger")
 
 
 def process_pdf(
@@ -163,7 +162,7 @@ class ProcessPdf:
 
             self.struct_tree = self.doc.GetStructTree()
             if self.struct_tree is None:
-                raise PdfixNoTagsException(self.pdfix)
+                raise PdfixNoTagsException()
 
             self.template_query = self._load_template_query(self.doc)
 
@@ -253,8 +252,8 @@ class ProcessPdf:
         try:
             group = PdfTagGroup(parent, index, self.tags_from_left)
             self.process_struct_element(group)
-        except OpenAIAuthenticationException as exception:
-            # ctypes callbacks cannot safely propagate Python exceptions.
+        except BaseException as exception:
+            # ctypes callbacks cannot safely propagate Python exceptions, raise it after the enumeration
             self.enumeration_exception = exception
 
         # Preserve the previous traversal behavior: matched tags are processed as one unit,
@@ -305,85 +304,52 @@ class ProcessPdf:
         Args:
             group (PdfTagGroup): Group of tags to process.
         """
-        element_log_id: str = "unknown"
-        try:
-            element: PdsStructElement = group.tags[group.target_index]
-            element_type: str = element.GetType(False)
-            element_id: str = element.GetId()
-            element_log_id = f"{element_type} [id: {element_id}]"
+        element: PdsStructElement = group.tags[group.target_index]
+        element_obj: Optional[PdsObject] = element.GetObject()
+        if self.pdfix is None or self.doc is None or element_obj is None:
+            return
 
+        # For logging purposes, for example "Figure [obj: 12, id: fig1]"; the id is often empty
+        element_id: str = element.GetId()
+        element_log_id: str = f"{element.GetType(False)} [obj: {element_obj.GetId()}"
+        element_log_id += f", id: {element_id}]" if element_id else "]"
+
+        try:
             # Check overwrite flag
             af_index: int = -1
             if self.subcommand == "generate-alt-text":
-                original_alternate_text: str = element.GetAlt()
-                if not self.overwrite and original_alternate_text:
-                    logger.info(f"Alternate text already exists for {element_log_id}")
+                if not self.overwrite and element.GetAlt():
+                    logger.info(f"Skipping [{element_log_id}]: alternate text already exists")
                     return
             elif self.subcommand == "generate-table-summary":
                 if not self.overwrite and check_if_table_summary_exists(element):
-                    logger.info(f"Table summary already exists for {element_log_id}")
+                    logger.info(f"Skipping [{element_log_id}]: table summary already exists")
                     return
             elif self.subcommand == "generate-mathml":
                 af_index = index_of_associated_file(element, self.mathml_version)
-                has_mathml_af: bool = af_index > -1
-                if has_mathml_af and not self.overwrite:
-                    logger.info(f"MathML associated file already exists for {element_log_id} ({self.mathml_version})")
+                if af_index > -1 and not self.overwrite:
+                    logger.info(f"Skipping [{element_log_id}]: MathML associated file already exists")
                     return
 
-            # Check PDFix instance
-            if self.pdfix is None:
-                return
-
-            struct_tree: Optional[PdsStructTree] = element.GetStructTree()
-            if struct_tree is None:
-                return
-            document: Optional[PdfDoc] = struct_tree.GetDoc()
-            if document is None:
-                return
-            element_obj: Optional[PdsObject] = element.GetObject()
-            if element_obj is None:
-                return
-            element_object_id: int = element_obj.GetId()
-            element_log_id = f"{element_type} [obj: {element_object_id}, id: {element_id}]"
-
+            # The page number may be written only in child objects
             page_num: int = element.GetPageNumber(0)
             if page_num == -1:
                 for index in range(0, element.GetNumChildren()):
                     page_num = element.GetChildPageNumber(index)
                     if page_num != -1:
                         break
-
-            # get the object page number (it may be written in child objects)
             if page_num == -1:
-                logger.info(
-                    f"Skipping [{element_log_id}] tag that matches the search criteria "
-                    "but can't determine the page number"
-                )
+                logger.warning(f"Skipping [{element_log_id}]: can't determine the page number")
                 return
 
-            element_log_id = f"{element_type} [obj: {element_object_id}, id: {element_id}, page: {page_num + 1}]"
-
-            # get image bbox
-            bbox: PdfRect = PdfRect()
-            for index in range(element.GetNumPages()):
-                page_number: int = element.GetPageNumber(index)
-                bbox = element.GetBBox(page_number)
-                break
-
-            # check bounding box
+            bbox: PdfRect = element.GetBBox(page_num)
             if bbox.left == bbox.right or bbox.top == bbox.bottom:
-                logger.info(
-                    f"Skipping [{element_log_id}] tag that matches the search criteria "
-                    "but can't determine the bounding box"
-                )
+                logger.warning(f"Skipping [{element_log_id}] on page {page_num + 1}: can't determine the bounding box")
                 return
 
-            logger.info(f"Processing {element_log_id} tag matches the search criteria ...")
-
-            data: bytearray = render_page(self.pdfix, document, page_num, bbox, 1)
+            data: bytearray = render_page(self.pdfix, self.doc, page_num, bbox, 1)
             base64_image: str = f"data:image/jpeg;base64,{base64.b64encode(data).decode('utf-8')}"
 
-            logger.info(f"Talking to OpenAI for {element_log_id} ...")
             prompt: PromptCreator = self.prompt_creator.clone()
             prompt.add_surrounding(group)
             response: Choice = openai_prompt_with_image(
@@ -397,30 +363,27 @@ class ProcessPdf:
 
             content: Optional[str] = response.message.content
             if not content:
-                logger.info(f"No text generated for {element_log_id}")
+                logger.warning(f"Skipping [{element_log_id}] on page {page_num + 1}: OpenAI returned no text")
                 return
 
             if self.subcommand == "generate-alt-text":
                 set_alternate_text(element, content)
-                logger.info(f"Alternate text set for {element_log_id} tag")
+                logger.info(f"Alternate text set for [{element_log_id}] on page {page_num + 1}")
             elif self.subcommand == "generate-table-summary":
                 set_table_summary(element, content)
-                logger.info(f"Table summary set for {element_log_id} tag")
+                logger.info(f"Table summary set for [{element_log_id}] on page {page_num + 1}")
             elif self.subcommand == "generate-mathml":
                 content = add_mathml_metadata(content)
                 while af_index > -1:
                     element.RemoveAssociatedFile(af_index)
                     af_index = index_of_associated_file(element, self.mathml_version)
                 set_associated_file_math_ml(element, content, self.mathml_version)
-                logger.info(f"MathML set for {element_log_id} tag")
-            else:
-                raise ArgumentUnknownCommandException(self.subcommand)
+                logger.info(f"MathML added to [{element_log_id}] on page {page_num + 1}")
 
         except OpenAIAuthenticationException:
             raise
         except ExpectedException as exception:
-            # Write error and continue to other element
-            logger.exception(f"Expected exception for [{element_log_id}]: {str(exception)}")
-        except Exception as exception:
-            # Write error and continue to other element
-            logger.exception(f"Unexpected exception for [{element_log_id}]: {str(exception)}")
+            # Write the error and continue with the next tag
+            logger.warning(f"Skipping [{element_log_id}]: {exception.message}")
+            if exception.sdk_error:
+                logger.warning(exception.sdk_error)

@@ -1,4 +1,5 @@
 import ctypes
+import logging
 from typing import Optional
 
 from pdfixsdk import (
@@ -16,6 +17,9 @@ from pdfixsdk import (
 )
 
 from exceptions import PdfixActivationException, PdfixAuthorizationException
+from logger import get_logger
+
+logger: logging.Logger = get_logger("app_logger")
 
 
 def index_of_associated_file(element: PdsStructElement, math_ml_version: str) -> int:
@@ -59,7 +63,7 @@ def authorize_sdk(pdfix: Pdfix, license_name: Optional[str], license_key: Option
         if standard_authorization is None or not standard_authorization.Activate(license_key):
             raise PdfixActivationException(pdfix)
     else:
-        print("No license name or key provided. Using PDFix SDK trial")
+        logger.info("No license name or key provided. Using PDFix SDK trial")
 
 
 def set_associated_file_math_ml(element: PdsStructElement, math_ml: str, math_ml_version: str) -> None:
@@ -74,15 +78,15 @@ def set_associated_file_math_ml(element: PdsStructElement, math_ml: str, math_ml
     # create mathML object
     struct_tree: Optional[PdsStructTree] = element.GetStructTree()
     if struct_tree is None:
-        print("Not expected problem with element not retrieving structure tree")
+        logger.warning("Not expected problem with element not retrieving structure tree")
         return
     document: Optional[PdfDoc] = struct_tree.GetDoc()
     if document is None:
-        print("Not expected problem with structure tree not retrieving document")
+        logger.warning("Not expected problem with structure tree not retrieving document")
         return
     associated_file_data: Optional[PdsDictionary] = document.CreateDictObject(True)
     if associated_file_data is None:
-        print("Not expected problem with document not able to create dictionary")
+        logger.warning("Not expected problem with document not able to create dictionary")
         return
     associated_file_data.PutName("Type", "Filespec")
     associated_file_data.PutName("AFRelationshhip", "Supplement")
@@ -94,16 +98,16 @@ def set_associated_file_math_ml(element: PdsStructElement, math_ml: str, math_ml
     raw_data: ctypes.Array[ctypes.c_ubyte] = bytearray_to_data(bytearray(math_ml.encode("utf-8")))
     file_dictionary: Optional[PdsDictionary] = document.CreateDictObject(False)
     if file_dictionary is None:
-        print("Not expected problem with document not able to create dictionary")
+        logger.warning("Not expected problem with document not able to create dictionary")
         return
     file_stream: Optional[PdsStream] = document.CreateStreamObject(True, file_dictionary, raw_data, len(math_ml))
     if file_stream is None:
-        print("Not expected problem with document not able to create file stream")
+        logger.warning("Not expected problem with document not able to create file stream")
         return
 
     ef_dict: Optional[PdsDictionary] = associated_file_data.PutDict("EF")
     if ef_dict is None:
-        print("Not expected problem with dictionary not able to create dictionary")
+        logger.warning("Not expected problem with dictionary not able to create dictionary")
         return
     ef_dict.Put("F", file_stream)
     ef_dict.Put("UF", file_stream)
@@ -199,15 +203,15 @@ def set_table_summary(element: PdsStructElement, table_summary: str) -> None:
     if not attribute_dictionary:
         struct_tree: Optional[PdsStructTree] = element.GetStructTree()
         if struct_tree is None:
-            print("Not expected problem with element not retrieving structure tree")
+            logger.warning("Not expected problem with element not retrieving structure tree")
             return
         document: Optional[PdfDoc] = struct_tree.GetDoc()
         if document is None:
-            print("Not expected problem with structure tree not retrieving document")
+            logger.warning("Not expected problem with structure tree not retrieving document")
             return
         attribute_dictionary = document.CreateDictObject(False)
         if attribute_dictionary is None:
-            print("Not expected problem with document not able to create dictionary")
+            logger.warning("Not expected problem with document not able to create dictionary")
             return
         attribute_dictionary.PutName("O", "Table")
         element.AddAttrObj(attribute_dictionary)

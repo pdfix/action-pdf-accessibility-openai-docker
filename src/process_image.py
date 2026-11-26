@@ -1,11 +1,9 @@
 import base64
-from typing import Optional
 
 from openai.types.chat.chat_completion import Choice
 from tqdm import tqdm
 
 from ai import openai_prompt_with_image
-from exceptions import ArgumentFailedToReadImageException
 from page_renderer import get_image_bytes
 from prompt import PromptCreator
 from utils import add_mathml_metadata
@@ -37,12 +35,7 @@ def process_image(
     with tqdm(total=100) as progress_bar:
         progress_bar.set_description("Processing")
 
-        data: Optional[bytes] = get_image_bytes(input_path)
-
-        if data is None:
-            raise ArgumentFailedToReadImageException(input_path)
-        else:
-            image_data: bytes = data
+        image_data: bytes = get_image_bytes(input_path)
 
         progress_bar.update(10)
 

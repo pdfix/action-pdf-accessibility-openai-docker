@@ -1,11 +1,15 @@
 from pdfixsdk import Pdfix
 
 EC_ARG_GENERAL: int = 10
-EC_ARG_NOT_RECOGNIZED_COMMAND: int = 11
-EC_ARG_OPENAI_KEY: int = 12
-EC_ARG_INPUT_OUTPUT_NOT_ALLOWED: int = 13
-EC_ARG_FAILED_TO_READ_IMAGE: int = 14
-EC_ARG_INVALID_REGEX_OR_TEMPLATE: int = 15
+EC_ARG_INVALID_REGEX_OR_TEMPLATE: int = 11
+EC_ARG_PARAMS: int = 12
+EC_ARG_OUTPUT_FOLDER_NOT_EXISTS: int = 13
+EC_ARG_INPUT_NOT_PDF: int = 14
+EC_ARG_INPUT_NOT_IMAGE: int = 15
+EC_ARG_INPUT_NOT_XML: int = 16
+EC_ARG_OUTPUT_EXTENSION: int = 17
+EC_ARG_ZOOM: int = 18
+EC_ARG_OPENAI_KEY: int = 19
 
 EC_PDFIX_INITIALIZE: int = 20
 EC_PDFIX_ACTIVATION_FAILED: int = 21
@@ -22,11 +26,17 @@ EC_OPENAI_RATE_LIMIT_ERROR: int = 32
 EC_OPENAI_SERVICE_UNAVAILABLE: int = 33
 
 MESSAGE_ARG_GENERAL: str = "Failed to parse arguments. Please check the usage and try again."
-MESSAGE_ARG_NOT_RECOGNIZED_COMMAND: str = "Not recognized command. Please see --help."
-MESSAGE_ARG_OPENAI_KEY: str = "Invalid or missing arguments for OpenAI Api Key."
-MESSAGE_ARG_INPUT_OUTPUT_NOT_ALLOWED: str = "Not allowed input output file combination. Please see --help."
-MESSAGE_ARG_FAILED_TO_READ_IMAGE: str = "Failed to read image data from input."
 MESSAGE_ARG_INVALID_REGEX_OR_TEMPLATE: str = "Invalid regex or template. Please check the usage and try again."
+MESSAGE_ARG_PARAMS: str = "Missing or invalid parameters."
+MESSAGE_ARG_OUTPUT_FOLDER_NOT_EXISTS: str = "Output folder does not exist."
+MESSAGE_ARG_INPUT_NOT_PDF: str = "Input file must be an existing PDF document."
+MESSAGE_ARG_INPUT_NOT_IMAGE: str = "Input file must be an existing image file (JPG, JPEG, PNG or BMP)."
+MESSAGE_ARG_INPUT_NOT_XML: str = "Input file must be an existing MathML XML file."
+# Message of the output extension error depends on the command
+MESSAGE_ARG_OUTPUT_NOT_PDF_OR_TXT: str = "Output file must be PDF document or TXT file."
+MESSAGE_ARG_OUTPUT_NOT_PDF_OR_XML: str = "Output file must be PDF document or XML file."
+MESSAGE_ARG_ZOOM: str = "Zoom level must be between 1.0 and 4.0."
+MESSAGE_ARG_OPENAI_KEY: str = "OpenAI API key is missing."
 
 MESSAGE_PDFIX_INITIALIZE: str = "Failed to initialize PDFix SDK."
 MESSAGE_PDFIX_ACTIVATION_FAILED: str = "Failed to activate PDFix SDK account."
@@ -45,13 +55,37 @@ MESSAGE_OPENAI_RATE_LIMIT_ERROR: str = (
 MESSAGE_OPENAI_SERVICE_UNAVAILABLE: str = "OpenAI service is temporarily unavailable. Please try again later."
 
 
+def format_sdk_error(pdfix: Pdfix) -> str:
+    """
+    Latest PDFix SDK error as one readable line.
+
+    Args:
+        pdfix (Pdfix): Pdfix sdk instance.
+
+    Returns:
+        For example "PDFix SDK error 5: File or directory not found.".
+    """
+    pdfix_error_code: int = pdfix.GetErrorType()
+    # PDFix SDK returns error text as bytes
+    pdfix_error: bytes | str = pdfix.GetError()
+    pdfix_error_text: str = (
+        pdfix_error.decode("utf-8", errors="replace") if isinstance(pdfix_error, bytes) else str(pdfix_error)
+    )
+    return f"PDFix SDK error {pdfix_error_code}: {pdfix_error_text}"
+
+
 class ExpectedException(BaseException):
     def __init__(self, error_code: int) -> None:
         self.error_code: int = error_code
         self.message: str = ""
+        # Error text from PDFix SDK, logged on its own line after the message
+        self.sdk_error: str = ""
 
     def _add_note(self, note: str) -> None:
         self.message = note
+
+    def __str__(self) -> str:
+        return self.message
 
 
 class ArgumentException(ExpectedException):
@@ -60,29 +94,49 @@ class ArgumentException(ExpectedException):
         self._add_note(message)
 
 
-class ArgumentUnknownCommandException(ArgumentException):
-    def __init__(self, command: str) -> None:
-        super().__init__(f"{MESSAGE_ARG_NOT_RECOGNIZED_COMMAND} {command}", EC_ARG_NOT_RECOGNIZED_COMMAND)
+class InvalidRegexOrTemplateException(ArgumentException):
+    def __init__(self) -> None:
+        super().__init__(MESSAGE_ARG_INVALID_REGEX_OR_TEMPLATE, EC_ARG_INVALID_REGEX_OR_TEMPLATE)
+
+
+class ArgumentParamsException(ArgumentException):
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_PARAMS} {detail}", EC_ARG_PARAMS)
+
+
+class ArgumentOutputFolderNotExistsException(ArgumentException):
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_OUTPUT_FOLDER_NOT_EXISTS} {path}", EC_ARG_OUTPUT_FOLDER_NOT_EXISTS)
+
+
+class ArgumentInputNotPdfException(ArgumentException):
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_INPUT_NOT_PDF} {path}", EC_ARG_INPUT_NOT_PDF)
+
+
+class ArgumentInputNotImageException(ArgumentException):
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_INPUT_NOT_IMAGE} {path}", EC_ARG_INPUT_NOT_IMAGE)
+
+
+class ArgumentInputNotXmlException(ArgumentException):
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_INPUT_NOT_XML} {path}", EC_ARG_INPUT_NOT_XML)
+
+
+class ArgumentOutputExtensionException(ArgumentException):
+    def __init__(self, message: str) -> None:
+        super().__init__(message, EC_ARG_OUTPUT_EXTENSION)
+
+
+class ArgumentZoomException(ArgumentException):
+    def __init__(self) -> None:
+        super().__init__(MESSAGE_ARG_ZOOM, EC_ARG_ZOOM)
 
 
 class ArgumentOpenAIKeyException(ArgumentException):
     def __init__(self) -> None:
         super().__init__(MESSAGE_ARG_OPENAI_KEY, EC_ARG_OPENAI_KEY)
-
-
-class ArgumentInputOutputNotAllowedException(ArgumentException):
-    def __init__(self, message: str = "") -> None:
-        super().__init__(f"{MESSAGE_ARG_INPUT_OUTPUT_NOT_ALLOWED} {message}", EC_ARG_INPUT_OUTPUT_NOT_ALLOWED)
-
-
-class ArgumentFailedToReadImageException(ArgumentException):
-    def __init__(self, path: str) -> None:
-        super().__init__(f"{MESSAGE_ARG_FAILED_TO_READ_IMAGE} {path}", EC_ARG_FAILED_TO_READ_IMAGE)
-
-
-class InvalidRegexOrTemplateException(ArgumentException):
-    def __init__(self) -> None:
-        super().__init__(MESSAGE_ARG_INVALID_REGEX_OR_TEMPLATE, EC_ARG_INVALID_REGEX_OR_TEMPLATE)
 
 
 class PdfixInitializeException(ExpectedException):
@@ -94,13 +148,8 @@ class PdfixInitializeException(ExpectedException):
 class PdfixException(ExpectedException):
     def __init__(self, pdfix: Pdfix, error_code: int, message: str = "") -> None:
         super().__init__(error_code)
-        pdfix_error_code: int = pdfix.GetErrorType()
-        pdfix_error: str = str(pdfix.GetError())
-        self._add_note(
-            f"[{pdfix_error_code}] [{pdfix_error}]: {message}"
-            if len(message) > 0
-            else f"[{pdfix_error_code}] {pdfix_error}"
-        )
+        self._add_note(message.strip())
+        self.sdk_error = format_sdk_error(pdfix)
 
 
 class PdfixActivationException(PdfixException):
@@ -128,9 +177,11 @@ class PdfixFailedToSaveException(PdfixException):
         super().__init__(pdfix, EC_PDFIX_FAILED_TO_SAVE, f"{MESSAGE_PDFIX_FAILED_TO_SAVE} {message}")
 
 
-class PdfixNoTagsException(PdfixException):
-    def __init__(self, pdfix: Pdfix, message: str = "") -> None:
-        super().__init__(pdfix, EC_PDFIX_NO_TAGS, f"{MESSAGE_PDFIX_NO_TAGS} {message}")
+class PdfixNoTagsException(ExpectedException):
+    def __init__(self) -> None:
+        # PDFix SDK reports no error when the document has no structure tree
+        super().__init__(EC_PDFIX_NO_TAGS)
+        self._add_note(MESSAGE_PDFIX_NO_TAGS)
 
 
 class PdfixFailedToLoadTemplateException(PdfixException):
@@ -141,7 +192,7 @@ class PdfixFailedToLoadTemplateException(PdfixException):
 class OpenAIException(ExpectedException):
     def __init__(self, error_code: int, message: str) -> None:
         super().__init__(error_code)
-        self._add_note(message)
+        self._add_note(message.strip())
 
 
 class OpenAIGeneralException(OpenAIException):

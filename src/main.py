@@ -1,7 +1,6 @@
 import argparse
 import json
 import logging
-import re
 import sys
 import tempfile
 import threading
@@ -9,20 +8,22 @@ import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
+from xml.etree import ElementTree
 
-from constants import (
-    CONFIG_FILE,
-    DEFAULT_OPENAI_MODEL,
-    IMAGE_FILE_EXT_REGEX,
-    OPENAI_MODELS,
-    SUPPORTED_IMAGE_EXT,
-)
+from PIL import Image
+
+from constants import CONFIG_FILE, DEFAULT_OPENAI_MODEL, OPENAI_MODELS, SUPPORTED_IMAGE_EXT
 from exceptions import (
     EC_ARG_GENERAL,
     MESSAGE_ARG_GENERAL,
-    ArgumentException,
-    ArgumentInputOutputNotAllowedException,
+    MESSAGE_ARG_OUTPUT_NOT_PDF_OR_TXT,
+    MESSAGE_ARG_OUTPUT_NOT_PDF_OR_XML,
+    ArgumentInputNotImageException,
+    ArgumentInputNotPdfException,
+    ArgumentInputNotXmlException,
     ArgumentOpenAIKeyException,
+    ArgumentOutputExtensionException,
+    ArgumentOutputFolderNotExistsException,
     ExpectedException,
     InvalidRegexOrTemplateException,
 )
@@ -43,7 +44,7 @@ DEFAULT_TAGS_ALT_TEXT: str = "Figure|Formula"
 DEFAULT_TAGS_TABLE: str = "Table"
 DEFAULT_TAGS_MATHML: str = "Formula"
 
-logger: logging.Logger = get_logger()
+logger: logging.Logger = get_logger("app_logger")
 
 
 def str2bool(value: Any) -> bool:
@@ -63,7 +64,7 @@ def str2bool(value: Any) -> bool:
     elif value.lower() in ("no", "false", "f", "0"):
         return False
     else:
-        raise ArgumentException(f"{MESSAGE_ARG_GENERAL} Boolean value expected.")
+        raise ValueError("Boolean value expected.")
 
 
 def set_arguments(
@@ -192,9 +193,9 @@ def resolve_regex_template(args) -> str | Path | dict:
     if not params_path:
         return default_tags_for_command(args.command)
 
-    params_parser = ParamsParser(params_path)
+    params_parser = ParamsParser(params_path, ["tag_names"])
     params_parser.parse()
-    tag_names: Any = params_parser.params.get("tag_names")
+    tag_names: Any = params_parser.params["tag_names"]
     if isinstance(tag_names, str):
         return tag_names
     if isinstance(tag_names, dict):
@@ -202,111 +203,148 @@ def resolve_regex_template(args) -> str | Path | dict:
     raise InvalidRegexOrTemplateException()
 
 
+# Allowed output extensions of each command and the message when the extension is not allowed
+OUTPUT_EXTENSIONS: dict[str, tuple[tuple[str, ...], str]] = {
+    "generate-alt-text": ((".pdf", ".txt"), MESSAGE_ARG_OUTPUT_NOT_PDF_OR_TXT),
+    "generate-table-summary": ((".pdf", ".txt"), MESSAGE_ARG_OUTPUT_NOT_PDF_OR_TXT),
+    "generate-mathml": ((".pdf", ".xml"), MESSAGE_ARG_OUTPUT_NOT_PDF_OR_XML),
+}
+
+
+def check_output_file(output_path: str, extensions: tuple[str, ...], message: str) -> str:
+    """
+    Check the output file extension and that its folder exists before any processing.
+
+    Args:
+        output_path (str): Path to the output file.
+        extensions (tuple[str, ...]): Allowed lowercase extensions, for example (".pdf", ".txt").
+        message (str): Error message when the extension is not allowed.
+
+    Returns:
+        Lowercase extension of the output file.
+    """
+    extension: str = Path(output_path).suffix.lower()
+    if extension not in extensions:
+        raise ArgumentOutputExtensionException(message)
+    output_folder: Path = Path(output_path).resolve().parent
+    if not output_folder.is_dir():
+        raise ArgumentOutputFolderNotExistsException(output_folder.as_posix())
+    return extension
+
+
+def check_input_pdf(input_path: str) -> None:
+    """
+    Check that the input is an existing PDF file.
+
+    Args:
+        input_path (str): Path to the input PDF file.
+    """
+    path: Path = Path(input_path)
+    if path.suffix.lower() != ".pdf" or not path.is_file():
+        raise ArgumentInputNotPdfException(input_path)
+
+
+def check_input_image(input_path: str) -> None:
+    """
+    Check that the input is an existing image file (JPG, JPEG, PNG or BMP).
+
+    Args:
+        input_path (str): Path to the input image file.
+    """
+    path: Path = Path(input_path)
+    if path.suffix.lower() not in SUPPORTED_IMAGE_EXT.split() or not path.is_file():
+        raise ArgumentInputNotImageException(input_path)
+    try:
+        with Image.open(path) as image:
+            image.verify()
+    except (OSError, SyntaxError, ValueError):
+        # Pillow raises these for files that are not images or are damaged
+        raise ArgumentInputNotImageException(input_path)
+
+
+def check_input_xml(input_path: str) -> None:
+    """
+    Check that the input is an existing XML file with MathML (root element math).
+
+    Args:
+        input_path (str): Path to the input XML file.
+    """
+    path: Path = Path(input_path)
+    if path.suffix.lower() != ".xml" or not path.is_file():
+        raise ArgumentInputNotXmlException(input_path)
+    try:
+        root: ElementTree.Element = ElementTree.parse(path).getroot()
+    except (ElementTree.ParseError, UnicodeDecodeError):
+        raise ArgumentInputNotXmlException(input_path)
+    # Tag is "math" or "{http://www.w3.org/1998/Math/MathML}math"
+    if root.tag.split("}")[-1] != "math":
+        raise ArgumentInputNotXmlException(input_path)
+
+
 def run_subcommand(args) -> None:
     # Print everything into console
     if args.verbose:
         set_console_level(logging.DEBUG)
 
-    tag_filter: str | Path | dict = resolve_regex_template(args)
+    # Check order as in other actions: output extension, output folder, input, params, then keys
+    extensions, message = OUTPUT_EXTENSIONS[args.command]
+    output_extension: str = check_output_file(args.output, extensions, message)
+    if output_extension == ".pdf":
+        check_input_pdf(args.input)
+    elif args.command == "generate-alt-text" and Path(args.input).suffix.lower() == ".xml":
+        check_input_xml(args.input)
+    else:
+        check_input_image(args.input)
+
+    tag_filter: str | Path | dict = resolve_regex_template(args) if output_extension == ".pdf" else ""
+
+    if not args.openai_key:
+        raise ArgumentOpenAIKeyException()
+
     if isinstance(tag_filter, dict):
         with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
             with open(template_file.name, "w", encoding="utf-8") as template_file_write:
                 json.dump(tag_filter, template_file_write)
-            process_cli_from_args(args, Path(template_file.name))
+            process_cli(args, Path(template_file.name))
     else:
-        process_cli_from_args(args, tag_filter)
+        process_cli(args, tag_filter)
 
 
-def process_cli_from_args(args, regex_template: str | Path) -> None:
+def process_cli(args, regex_template: str | Path) -> None:
     """
-    Run process_cli using parsed argparse namespace and resolved tag filter.
+    Run the command for the checked input and output: PDF -> PDF, image -> TXT or XML, MathML XML -> TXT.
 
     Args:
-        args: Parsed CLI arguments.
-        regex_template (str | Path): Regex or path to template JSON.
+        args: Parsed and checked CLI arguments.
+        regex_template (str | Path): Regex or path to template JSON for matching tags (PDF -> PDF only).
     """
-    process_cli(
-        args.command,
-        getattr(args, "name", None),
-        getattr(args, "key", None),
-        getattr(args, "openai_key", None),
-        args.input,
-        args.output,
-        args.model,
-        getattr(args, "lang", DEFAULT_LANG),
-        getattr(args, "mathml_version", DEFAULT_MATHML_VERSION),
-        getattr(args, "overwrite", DEFAULT_OVERWRITE),
-        regex_template,
-        args.prompt,
-        getattr(args, "tags_count", DEFAULT_TAGS_COUNT),
-    )
+    lang: str = getattr(args, "lang", DEFAULT_LANG)
+    mathml_version: str = getattr(args, "mathml_version", DEFAULT_MATHML_VERSION)
+    is_xml_input: bool = Path(args.input).suffix.lower() == ".xml"
+    prompt_creator: PromptCreator = PromptCreator(args.prompt, args.command, is_xml_input)
 
-
-def process_cli(
-    subcommand: str,
-    license_name: Optional[str],
-    license_key: Optional[str],
-    openai_key: Optional[str],
-    input: str,
-    output: str,
-    model: str,
-    lang: str,
-    mathml_version: str,
-    overwrite: bool,
-    regex_template: str | Path,
-    prompt: str,
-    surround_tags_count: int,
-) -> None:
-    """
-    Processes a PDF or image file by extracting images,
-    generating a response using OpenAI, and saving the result to an output file.
-
-    Args:
-        subcommand (str): The subcommand to run (e.g., "generate-alt-text", "generate-table-summary").
-        license_name (str): PDFix license name.
-        license_key (str): PDFix license key.
-        openai_key (str): OpenAI API key.
-        input (str): Path to the input PDF or image file.
-        output (str): Path to the output PDF or XML or TXT file.
-        model (str): OpenAI model.
-        lang (str): Language setting.
-        mathml_version (str): MathML version.
-        overwrite (bool): Whether to overwrite previous alternate text.
-        regex_template (str | Path): Regex or path to template JSON for matching tags.
-        prompt (str): Prompt used for generating response.
-        surround_tags_count (int): Number of tags included into prompt.
-    """
-    if not openai_key:
-        raise ArgumentOpenAIKeyException()
-
-    is_xml_input: bool = input.lower().endswith(".xml")
-    prompt_creator: PromptCreator = PromptCreator(prompt, subcommand, is_xml_input)
-
-    if input.lower().endswith(".pdf") and output.lower().endswith(".pdf"):
-        return process_pdf(
-            subcommand,
-            license_name,
-            license_key,
-            openai_key,
-            input,
-            output,
-            model,
+    if Path(args.output).suffix.lower() == ".pdf":
+        process_pdf(
+            args.command,
+            args.name,
+            args.key,
+            args.openai_key,
+            args.input,
+            args.output,
+            args.model,
             lang,
             mathml_version,
-            overwrite,
+            args.overwrite,
             regex_template,
             prompt_creator,
-            surround_tags_count,
+            args.tags_count,
         )
-    elif re.search(IMAGE_FILE_EXT_REGEX, input, re.IGNORECASE) and output.lower().endswith((".xml", ".txt")):
-        return process_image(subcommand, openai_key, input, output, model, lang, mathml_version, prompt_creator)
-    elif is_xml_input and output.lower().endswith(".txt"):
-        return process_xml(openai_key, input, output, model, lang, prompt_creator)
+    elif is_xml_input:
+        process_xml(args.openai_key, args.input, args.output, args.model, lang, prompt_creator)
     else:
-        input_extension: str = Path(input).suffix.lower()
-        output_extension: str = Path(output).suffix.lower()
-        combination: str = f"{input_extension} -> {output_extension})"
-        raise ArgumentInputOutputNotAllowedException(combination)
+        process_image(
+            args.command, args.openai_key, args.input, args.output, args.model, lang, mathml_version, prompt_creator
+        )
 
 
 def main():
@@ -339,7 +377,7 @@ def main():
     parser_generate_table_summary.set_defaults(func=run_subcommand)
 
     # Generate alternate text images subparser
-    supported_files = "Supported file combinations: PDF -> PDF, Image or XML -> TXT."
+    supported_files = "Supported file combinations: PDF -> PDF, Image or MathML XML -> TXT."
     supported_files += f" Supported images: {SUPPORTED_IMAGE_EXT}."
     parser_generate_alt_text = subparsers.add_parser(
         "generate-alt-text", help=f"Generate alternate text for images. {supported_files}"
@@ -366,7 +404,7 @@ def main():
     parser_generate_alt_text.set_defaults(func=run_subcommand)
 
     # Generate MathML formula subparser
-    supported_files = f"Supported file combinations: PDF -> PDF, Image -> TXT. Supported images: {SUPPORTED_IMAGE_EXT}."
+    supported_files = f"Supported file combinations: PDF -> PDF, Image -> XML. Supported images: {SUPPORTED_IMAGE_EXT}."
     parser_generate_mathml = subparsers.add_parser(
         "generate-mathml", help=f"Generate MathML for formulas. {supported_files}"
     )
@@ -398,16 +436,17 @@ def main():
     try:
         args = parser.parse_args()
     except ExpectedException as e:
-        logger.exception(e.message)
+        logger.error(e.message)
         sys.exit(e.error_code)
     except SystemExit as e:
         if e.code != 0:
-            logger.exception(MESSAGE_ARG_GENERAL)
+            logger.error(MESSAGE_ARG_GENERAL)
             sys.exit(EC_ARG_GENERAL)
         # This happens when --help is used, exit gracefully
         sys.exit(0)
     except Exception as e:
-        logger.exception(f"Failed to run the program:{e}")
+        logger.error("Failed to run the program:")
+        logger.exception(e)
         sys.exit(1)
 
     if hasattr(args, "func"):
@@ -417,25 +456,28 @@ def main():
         update_thread = threading.Thread(target=update_checker.check_for_image_updates)
         update_thread.start()
 
-        # Measure the time it takes to make all requests
-        start_time = time.time()  # Record the start time
-        current_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        logger.info(f"\nProcessing started at: {current_time}")
+        # Measure the time it takes to process the input
+        start_time: float = time.time()
+        current_time: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        logger.info(f"Processing started at: {current_time}")
 
         # Run subcommand
         try:
             args.func(args)
         except ExpectedException as e:
-            logger.exception(e.message)
+            logger.error(e.message)
+            if e.sdk_error:
+                logger.error(e.sdk_error)
             sys.exit(e.error_code)
         except Exception as e:
-            logger.exception(f"Failed to run the program: {e}", file=sys.stderr)
+            # not expected exception -> print stack trace and what exception happened
+            logger.error("Failed to run the program:")
+            logger.exception(e)
             sys.exit(1)
         finally:
-            end_time = time.time()  # Record the end time
-            elapsed_time = end_time - start_time  # Calculate the elapsed time
+            elapsed_time: float = time.time() - start_time
             current_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            logger.info(f"\nProcessing finished at: {current_time}. Elapsed time: {elapsed_time:.2f} seconds")
+            logger.info(f"Processing finished at: {current_time}. Elapsed time: {elapsed_time:.2f} seconds")
 
             # Make sure to let update thread finish before exiting
             update_thread.join()

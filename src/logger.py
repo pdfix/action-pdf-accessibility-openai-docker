@@ -54,7 +54,7 @@ def set_console_level(level: int) -> None:
     Args:
         level (int): The level to set the console to.
     """
-    logger: logging.Logger = get_logger()
+    logger: logging.Logger = get_logger("app_logger")
 
     for handler in logger.handlers:
         if isinstance(handler, logging.StreamHandler):

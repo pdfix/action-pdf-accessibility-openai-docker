@@ -8,11 +8,10 @@ from typing import Any, Optional
 
 from pdfixsdk import PdsObject, PdsStructElement, PdsStructTree, kPdsStructChildElement
 
-from exceptions import ArgumentUnknownCommandException
 from logger import get_logger
 from pdf_tag_group import PdfTagGroup
 
-logger: logging.Logger = get_logger()
+logger: logging.Logger = get_logger("app_logger")
 
 
 class PromptCreator:
@@ -65,7 +64,7 @@ class PromptCreator:
         prompt: str = self._get_the_prompt()
         formatted_prompt: str = prompt.format(lang=lang, math_ml_version=math_ml_version)
         if self.group:
-            logger.info("Adding surrounding tags to prompt.")
+            logger.debug("Adding surrounding tags to prompt.")
             formatted_prompt += f"\n{self._craft_json_of_surrounding_tags(self.group)}"
 
         return formatted_prompt
@@ -75,10 +74,10 @@ class PromptCreator:
         Returns the prompt based on the subcommand and whether it is XML or not.
         """
         if self.prompt:
-            logger.info("Taking prompt from user input.")
+            logger.debug("Taking prompt from user input.")
             prompt = self._filter_prompt_placeholders(self.prompt, keep={"lang", "math_ml_version"})
         else:
-            logger.info("Taking default prompt.")
+            logger.debug("Taking default prompt.")
             prompt = self._get_default_prompt()
 
         return prompt
@@ -118,7 +117,7 @@ class PromptCreator:
                     Path(__file__).parent.joinpath("../prompts/generate-mathml-with-surround-tags-prompt.txt").resolve()
                 )
             else:
-                raise ArgumentUnknownCommandException(self.subcommand)
+                raise ValueError(f"Unknown command {self.subcommand}")
         else:
             if self.subcommand == "generate-alt-text":
                 prompt_file = "generate-alt-text-xml-prompt.txt" if self.is_xml else "generate-alt-text-prompt.txt"
@@ -128,7 +127,7 @@ class PromptCreator:
             elif self.subcommand == "generate-mathml":
                 prompt_path = Path(__file__).parent.joinpath("../prompts/generate-mathml-prompt.txt").resolve()
             else:
-                raise ArgumentUnknownCommandException(self.subcommand)
+                raise ValueError(f"Unknown command {self.subcommand}")
 
         return self._extract_prompt_from_file(prompt_path)
 
