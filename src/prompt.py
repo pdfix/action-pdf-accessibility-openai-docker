@@ -1,7 +1,6 @@
 import copy
 import json
 import logging
-import os
 import re
 from pathlib import Path
 from typing import Any, Optional
@@ -127,15 +126,6 @@ class PromptCreator:
 
         return prompt
 
-    def _is_path(self, path: str) -> bool:
-        """
-        Checks if the provided path is a valid file path.
-
-        Returns:
-            bool: True if the path is a valid file, False otherwise.
-        """
-        return os.path.isfile(path) if path else False
-
     def _get_default_prompt(self) -> str:
         """
         Returns the default prompt based on the subcommand and whether it is XML or not.
@@ -144,13 +134,13 @@ class PromptCreator:
             str: The default prompt string.
         """
         if self.group:
+            # Only PDF tags have surrounding tags
             if self.subcommand == "generate-alt-text":
-                prompt_file: str = (
-                    "generate-alt-text-xml-with-surround-tags-prompt.txt"
-                    if self.is_xml
-                    else "generate-alt-text-with-surround-tags-prompt.txt"
+                prompt_path: Path = (
+                    Path(__file__)
+                    .parent.joinpath("../prompts/generate-alt-text-with-surround-tags-prompt.txt")
+                    .resolve()
                 )
-                prompt_path: Path = Path(__file__).parent.joinpath(f"../prompts/{prompt_file}").resolve()
             elif self.subcommand == "generate-table-summary":
                 prompt_path = (
                     Path(__file__)
@@ -500,96 +490,14 @@ class PromptCreator:
             Content of tag or something that helps AI understand what is inside.
         """
         match element.GetType(False):
-            # case "Annot":
-            #     return element.GetText(max_characters)
-            # case "Art":
-            #     return element.GetText(max_characters)
-            # case "Artifact":
-            #     return element.GetText(max_characters)
-            # case "Aside":
-            #     return element.GetText(max_characters)
-            # case "BibEntry":
-            #     return element.GetText(max_characters)
-            # case "BlockQuote":
-            #     return element.GetText(max_characters)
-            case "Caption":  # DONE
+            case "Caption" | "H" | "H1" | "H2" | "H3" | "H4" | "H5" | "H6" | "H7" | "H8" | "P":
                 return element.GetText(max_characters)
-            # case "CellMissingHeader":
-            #     return element.GetText(max_characters)
-            # case "CellSpan":
-            #     return element.GetText(max_characters)
-            # case "Code":
-            #     return element.GetText(max_characters)
-            # case "FENote":
-            #     return element.GetText(max_characters)
             case "Figure":
                 return element.GetAlt()[:max_characters]
-            # case "Form":
-            #     return element.GetText(max_characters)
-            # case "Formula":
-            #     return element.GetAlt()[:max_characters]
-            case "H":  # DONE
-                return element.GetText(max_characters)
-            case "H1":  # DONE
-                return element.GetText(max_characters)
-            case "H2":  # DONE
-                return element.GetText(max_characters)
-            case "H3":  # DONE
-                return element.GetText(max_characters)
-            case "H4":  # DONE
-                return element.GetText(max_characters)
-            case "H5":  # DONE
-                return element.GetText(max_characters)
-            case "H6":  # DONE
-                return element.GetText(max_characters)
-            case "H7":  # DONE
-                return element.GetText(max_characters)
-            case "H8":  # DONE
-                return element.GetText(max_characters)
-            # case "Index":
-            #     return element.GetText(max_characters)
             case "L":
                 return self._craft_structure_from_list(element, max_characters)
-            # case "LBody":
-            #     return element.GetText(max_characters)
-            # case "LI":
-            #     return element.GetText(max_characters)
-            # case "Lbl":
-            #     return element.GetText(max_characters)
-            # case "Link":
-            #     return element.GetText(max_characters)
-            # case "Note":
-            #     return element.GetText(max_characters)
-            case "P":  # DONE
-                return element.GetText(max_characters)
-            # case "Quote":
-            #     return element.GetText(max_characters)
-            # case "Reference":
-            #     return element.GetText(max_characters)
-            # case "Ruby":
-            #     return element.GetText(max_characters)
-            # case "Span":
-            #     return element.GetText(max_characters)
-            # case "TBody":
-            #     return element.GetText(max_characters)
-            # case "TD":
-            #     return element.GetText(max_characters)
-            # case "TFoot":
-            #     return element.GetText(max_characters)
-            # case "TH":
-            #     return element.GetText(max_characters)
-            # case "THead":
-            #     return element.GetText(max_characters)
-            # case "TOC":
-            #     return element.GetText(max_characters)
-            # case "TOCI":
-            #     return element.GetText(max_characters)
-            # case "TR":
-            #     return element.GetText(max_characters)
             case "Table":
                 return self._craft_structure_from_table(element, max_characters)
-            # case "Title":
-            #     return element.GetText(max_characters)
             case _:
                 debug_text: str = f"For '{element.GetType(False)}' Tag:"
                 debug_text += f"\nalt text: {element.GetAlt()}"
