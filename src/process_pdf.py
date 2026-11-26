@@ -26,7 +26,6 @@ from pdfixsdk import (
 from tqdm import tqdm
 
 from ai import openai_prompt_with_image
-from constants import PROGRESS_FIRST_STEP, PROGRESS_SECOND_STEP, PROGRESS_THIRD_STEP
 from exceptions import (
     OPENAI_STOP_EXCEPTIONS,
     ExpectedException,
@@ -53,6 +52,9 @@ from utils_sdk import (
 )
 
 logger: logging.Logger = get_logger("app_logger")
+
+# Part of the progress bar (10 % to 95 %) filled while tags are processed
+PROCESSING_PROGRESS: float = 85.0
 
 
 def process_pdf(
@@ -144,13 +146,15 @@ class ProcessPdf:
         self.template_query: Optional[PdfTemplateQuery] = None
         self.enumeration_exception: Optional[BaseException] = None
         self.failed_tags: int = 0
+        self.matching_tags: int = 0
+        self.progress_bar: Optional[tqdm] = None
+        self.progress_step: float = 0.0
 
     def process(self) -> None:
         """
         Open, enumerate, update, and save the PDF document.
         """
-        total_progress_count: int = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP + PROGRESS_THIRD_STEP
-        with tqdm(total=total_progress_count) as progress_bar:
+        with tqdm(total=100) as progress_bar:
             progress_bar.set_description("Initializing")
 
             self.pdfix = GetPdfix()
@@ -169,16 +173,23 @@ class ProcessPdf:
 
             self.template_query = self._load_template_query(self.doc)
 
-            progress_bar.update(PROGRESS_FIRST_STEP)
+            progress_bar.update(10)
             progress_bar.set_description("Processing elements")
 
-            # Keep a local reference so the ctypes callback is not GC'd during enumeration.
+            # Keep local references so the ctypes callbacks are not GC'd during enumeration.
+            count_proc = PdfStructElemEnumProcType(self.count_matching_tags)
             enum_proc = PdfStructElemEnumProcType(self.enumerate_struct_tree)
             try:
+                # Count matching tags first (cheap, no rendering) so every tag moves the progress by the same step
+                self.matching_tags = 0
+                self.doc.EnumStructTree(None, kEnumNone, count_proc, None)
+                self.progress_bar = progress_bar
+                self.progress_step = PROCESSING_PROGRESS / self.matching_tags if self.matching_tags > 0 else 0.0
                 self.doc.EnumStructTree(None, kEnumNone, enum_proc, None)
             finally:
                 self.struct_tree = None
                 self.template_query = None
+                self.progress_bar = None
 
             if self.enumeration_exception is not None:
                 raise self.enumeration_exception
@@ -187,14 +198,14 @@ class ProcessPdf:
                 logger.warning(f"{self.failed_tags} tag(s) were not changed because of the errors above.")
 
             # Document needs to be saved even if there is no change.
-            progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP
+            progress_bar.n = 95
             progress_bar.set_description("Saving document")
             progress_bar.refresh()
 
             if not self.doc.Save(self.output_path, kSaveFull):
                 raise PdfixFailedToSaveException(self.pdfix, self.output_path)
 
-            progress_bar.n = total_progress_count
+            progress_bar.n = 100
             progress_bar.set_description("Done")
             progress_bar.refresh()
 
@@ -261,9 +272,33 @@ class ProcessPdf:
         except BaseException as exception:
             # ctypes callbacks cannot safely propagate Python exceptions, raise it after the enumeration
             self.enumeration_exception = exception
+        finally:
+            if self.progress_bar is not None:
+                self.progress_bar.update(self.progress_step)
 
         # Preserve the previous traversal behavior: matched tags are processed as one unit,
         # so nested structure elements below them are not visited as separate matches.
+        return kEnumResultContinueSkip
+
+    def count_matching_tags(self, document_pointer: int, parent_pointer: int, index: int, client_data: int) -> int:
+        """
+        Callback for struct tree enumeration that counts tags matching the tag filter.
+
+        Args:
+            document_pointer (int): Document pointer passed by PDFix SDK (unused).
+            parent_pointer (int): Parent struct element pointer, or 0 for the root.
+            index (int): Child index under the parent.
+            client_data (int): Client data pointer passed by PDFix SDK (unused).
+
+        Returns:
+            Enumeration result code; tags inside a matching tag are skipped as in processing.
+        """
+        parent, element = self.resolve_struct_element(parent_pointer, index)
+        if parent is None or element is None or self.template_query is None:
+            return kEnumResultContinue
+        if not self.template_query.TestStructElement(element):
+            return kEnumResultContinue
+        self.matching_tags += 1
         return kEnumResultContinueSkip
 
     def resolve_struct_element(
