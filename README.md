@@ -83,7 +83,7 @@ Default tag filter when `--params` is omitted: `Formula`.
 
 `tag_names` is an ECMAScript regular expression matching tag names, or a template `tag_update` object.
 
-Example (`tests/params_alt_text.json`) — match `Figure` or `Formula` tags:
+Example (`example/params_alt_text.json`) — match `Figure` or `Formula` tags:
 
 ```json
 [
@@ -120,7 +120,7 @@ docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest
   generate-alt-text --openai-key "${OPENAI_API_KEY}" \
   --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
   --input /data/document.pdf --output /data/out.pdf \
-  --params /data/tests/params_alt_text.json --lang en --overwrite true
+  --params /data/example/params_alt_text.json --lang en --overwrite true
 ```
 
 ## Help & support
