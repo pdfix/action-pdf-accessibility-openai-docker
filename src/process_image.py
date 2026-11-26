@@ -1,12 +1,14 @@
 import base64
+from typing import Optional
 
 from openai.types.chat.chat_completion import Choice
 from tqdm import tqdm
 
 from ai import openai_prompt_with_image
+from exceptions import OpenAIInvalidMathmlException
 from page_renderer import get_image_bytes
 from prompt import PromptCreator
-from utils import add_mathml_metadata
+from utils import clean_mathml
 
 
 def process_image(
@@ -45,8 +47,10 @@ def process_image(
         )
         output: str = response.message.content if response.message.content else ""
         if subcommand == "generate-mathml":
-            progress_bar.update(50)
-            output = add_mathml_metadata(output)
+            mathml: Optional[str] = clean_mathml(output)
+            if mathml is None:
+                raise OpenAIInvalidMathmlException(input_path)
+            output = mathml
 
         with open(output_path, "w", encoding="utf-8") as output_file:
             output_file.write(output)

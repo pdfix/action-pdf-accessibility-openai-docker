@@ -30,6 +30,7 @@ from constants import PROGRESS_FIRST_STEP, PROGRESS_SECOND_STEP, PROGRESS_THIRD_
 from exceptions import (
     OPENAI_STOP_EXCEPTIONS,
     ExpectedException,
+    OpenAIInvalidMathmlException,
     PdfixFailedToLoadTemplateException,
     PdfixFailedToOpenException,
     PdfixFailedToSaveException,
@@ -40,7 +41,7 @@ from logger import get_logger
 from page_renderer import render_page
 from pdf_tag_group import PdfTagGroup
 from prompt import PromptCreator
-from utils import add_mathml_metadata
+from utils import clean_mathml
 from utils_sdk import (
     authorize_sdk,
     check_if_table_summary_exists,
@@ -377,12 +378,15 @@ class ProcessPdf:
                 set_table_summary(element, content)
                 logger.info(f"Table summary set for [{element_log_id}] on page {page_num + 1}")
             elif self.subcommand == "generate-mathml":
-                content = add_mathml_metadata(content)
+                # The existing MathML is changed only when there is a valid new one
+                mathml: Optional[str] = clean_mathml(content)
+                if mathml is None:
+                    raise OpenAIInvalidMathmlException(f"on page {page_num + 1}, MathML is not changed")
                 while af_index > -1:
                     element.RemoveAssociatedFile(af_index)
                     af_index = index_of_associated_file(element, self.mathml_version)
-                set_associated_file_math_ml(element, content, self.mathml_version)
-                logger.info(f"MathML added to [{element_log_id}] on page {page_num + 1}")
+                if set_associated_file_math_ml(element, mathml, self.mathml_version):
+                    logger.info(f"MathML added to [{element_log_id}] on page {page_num + 1}")
 
         except OPENAI_STOP_EXCEPTIONS:
             # Would fail in the same way for every other tag

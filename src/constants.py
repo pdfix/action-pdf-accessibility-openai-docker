@@ -2,6 +2,7 @@ CONFIG_FILE: str = "config.json"
 DOCKER_NAMESPACE: str = "pdfix"
 DOCKER_REPOSITORY: str = "pdf-accessibility-openai"
 DOCKER_IMAGE: str = f"{DOCKER_NAMESPACE}/{DOCKER_REPOSITORY}"
+MATH_ML_DESCRIPTION: str = "Presentation MathML alternative for Formula"
 PROGRESS_FIRST_STEP: int = 50  # Initialize (open document, find out elements to process, etc.)
 PROGRESS_SECOND_STEP: int = 900  # Run AI heavy workload (+ rendering)
 PROGRESS_THIRD_STEP: int = 50  # Save document
