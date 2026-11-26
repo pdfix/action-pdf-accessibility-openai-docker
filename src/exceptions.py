@@ -24,6 +24,7 @@ EC_OPENAI_GENERAL_ERROR: int = 30
 EC_OPENAI_AUTHENTICATION_FAILED: int = 31
 EC_OPENAI_RATE_LIMIT_ERROR: int = 32
 EC_OPENAI_SERVICE_UNAVAILABLE: int = 33
+EC_OPENAI_MODEL_NOT_AVAILABLE: int = 34
 
 MESSAGE_ARG_GENERAL: str = "Failed to parse arguments. Please check the usage and try again."
 MESSAGE_ARG_INVALID_REGEX_OR_TEMPLATE: str = "Invalid regex or template. Please check the usage and try again."
@@ -53,6 +54,7 @@ MESSAGE_OPENAI_RATE_LIMIT_ERROR: str = (
     "You exceeded your current quota, please check your OpenAI plan and billing details."
 )
 MESSAGE_OPENAI_SERVICE_UNAVAILABLE: str = "OpenAI service is temporarily unavailable. Please try again later."
+MESSAGE_OPENAI_MODEL_NOT_AVAILABLE: str = "OpenAI model is not available for this OpenAI API key."
 
 
 def format_sdk_error(pdfix: Pdfix) -> str:
@@ -213,3 +215,17 @@ class OpenAIRateLimitException(OpenAIException):
 class OpenAIServiceUnavailableException(OpenAIException):
     def __init__(self, message: str = "") -> None:
         super().__init__(EC_OPENAI_SERVICE_UNAVAILABLE, f"{MESSAGE_OPENAI_SERVICE_UNAVAILABLE} {message}")
+
+
+class OpenAIModelNotAvailableException(OpenAIException):
+    def __init__(self, message: str = "") -> None:
+        super().__init__(EC_OPENAI_MODEL_NOT_AVAILABLE, f"{MESSAGE_OPENAI_MODEL_NOT_AVAILABLE} {message}")
+
+
+# Errors that fail for every tag in the same way (key, quota, service, model): PDF -> PDF stops on them
+OPENAI_STOP_EXCEPTIONS: tuple[type[OpenAIException], ...] = (
+    OpenAIAuthenticationException,
+    OpenAIRateLimitException,
+    OpenAIServiceUnavailableException,
+    OpenAIModelNotAvailableException,
+)

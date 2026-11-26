@@ -1,12 +1,23 @@
 import logging
+from typing import Any
 
 import httpx
-from openai import AuthenticationError, InternalServerError, OpenAI, OpenAIError, RateLimitError
+from openai import (
+    APIConnectionError,
+    AuthenticationError,
+    InternalServerError,
+    NotFoundError,
+    OpenAI,
+    OpenAIError,
+    PermissionDeniedError,
+    RateLimitError,
+)
 from openai.types.chat.chat_completion import ChatCompletion, Choice
 
 from exceptions import (
     OpenAIAuthenticationException,
     OpenAIGeneralException,
+    OpenAIModelNotAvailableException,
     OpenAIRateLimitException,
     OpenAIServiceUnavailableException,
 )
@@ -33,59 +44,12 @@ def openai_prompt_with_image(
     Returns:
         First (most probable) response from OpenAI.
     """
-    client: OpenAI = OpenAI(
-        api_key=openai_key,
-        timeout=httpx.Timeout(None, connect=10, read=60, write=30),
-    )
-
     formatted_prompt: str = prompt_creator.craft_prompt(lang, math_ml_version)
-
-    try:
-        response: ChatCompletion = client.chat.completions.create(
-            model=model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": formatted_prompt,
-                        },
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": f"{image}",
-                            },
-                        },
-                    ],
-                },
-            ],
-            max_completion_tokens=2048,
-        )
-    except AuthenticationError as e:
-        raise OpenAIAuthenticationException(e.message)
-    except RateLimitError as e:
-        raise OpenAIRateLimitException(e.message)
-    except InternalServerError as e:
-        raise OpenAIServiceUnavailableException(e.message)
-    except OpenAIError as openAiException:
-        logger.error(f"OpenAIError: {openAiException}")
-        raise OpenAIGeneralException()
-
-    logger.debug(f" Responses: {len(response.choices)}")
-    for choice in response.choices:
-        logger.debug(f"========== choice {choice.index + 1} =========")
-        logger.debug(choice.message.to_json)
-        logger.debug("==============================")
-
-    # Test if ok
-    client.close()
-
-    first_choice: Choice = response.choices[0]
-
-    logger.debug(f"PROMPT:\n{formatted_prompt}\nRESPONSE:\n{first_choice.message.content}")
-
-    return first_choice
+    content: list[dict[str, Any]] = [
+        {"type": "text", "text": formatted_prompt},
+        {"type": "image_url", "image_url": {"url": image}},
+    ]
+    return ask_openai(openai_key, model, content, 2048)
 
 
 def openai_prompt_with_xml(
@@ -104,45 +68,48 @@ def openai_prompt_with_xml(
     Returns:
         First (most probable) response from OpenAI.
     """
-    client: OpenAI = OpenAI(
-        api_key=openai_key,
-        timeout=httpx.Timeout(None, connect=10, read=60, write=30),
-    )
-
     formatted_prompt: str = prompt_creator.craft_prompt(lang, "")
+    content: list[dict[str, Any]] = [
+        {"type": "text", "text": formatted_prompt},
+        {"type": "text", "text": f"```xml\n{xml_data}\n```"},
+    ]
+    # For XML each character is a token (prevent running out of tokens)
+    return ask_openai(openai_key, model, content, 2000)
 
+
+def ask_openai(openai_key: str, model: str, content: list[dict[str, Any]], max_tokens: int) -> Choice:
+    """
+    Send one user message to OpenAI Chat Completions and return the first answer.
+
+    Args:
+        openai_key (str): OpenAI API key.
+        model (str): OpenAI model.
+        content (list[dict[str, Any]]): Parts of the user message (text, image).
+        max_tokens (int): Maximum number of tokens in the answer.
+
+    Returns:
+        First (most probable) response from OpenAI.
+    """
     try:
-        response: ChatCompletion = client.chat.completions.create(
-            model=model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": formatted_prompt,
-                        },
-                        {"type": "text", "text": f"```xml\n{xml_data}\n```"},
-                    ],
-                },
-            ],
-            max_completion_tokens=2000,  # for XML each character is token (prevent running out of tokens)
-        )
+        with OpenAI(api_key=openai_key, timeout=httpx.Timeout(None, connect=10, read=60, write=30)) as client:
+            response: ChatCompletion = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": content}],  # type: ignore[misc, list-item]
+                max_completion_tokens=max_tokens,
+            )
     except AuthenticationError as e:
         raise OpenAIAuthenticationException(e.message)
+    except (NotFoundError, PermissionDeniedError) as e:
+        # Model does not exist any more, or the project of the key has no access to it
+        raise OpenAIModelNotAvailableException(f"{model}: {e.message}")
     except RateLimitError as e:
         raise OpenAIRateLimitException(e.message)
-    except InternalServerError as e:
+    except (InternalServerError, APIConnectionError) as e:
+        # Also timeouts and no connection to OpenAI
         raise OpenAIServiceUnavailableException(e.message)
-    except OpenAIError as openAiException:
-        logger.error(f"OpenAIError: {openAiException}")
-        raise OpenAIGeneralException()
-
-    # Test if ok
-    client.close()
+    except OpenAIError as e:
+        raise OpenAIGeneralException(str(e))
 
     first_choice: Choice = response.choices[0]
-
-    logger.debug(f"PROMPT:\n{formatted_prompt}\nRESPONSE:\n{first_choice.message.content}")
-
+    logger.debug(f"PROMPT:\n{content[0]['text']}\nRESPONSE:\n{first_choice.message.content}")
     return first_choice

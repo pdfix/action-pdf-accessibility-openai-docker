@@ -28,8 +28,8 @@ from tqdm import tqdm
 from ai import openai_prompt_with_image
 from constants import PROGRESS_FIRST_STEP, PROGRESS_SECOND_STEP, PROGRESS_THIRD_STEP
 from exceptions import (
+    OPENAI_STOP_EXCEPTIONS,
     ExpectedException,
-    OpenAIAuthenticationException,
     PdfixFailedToLoadTemplateException,
     PdfixFailedToOpenException,
     PdfixFailedToSaveException,
@@ -141,6 +141,7 @@ class ProcessPdf:
         self.struct_tree: Optional[PdsStructTree] = None
         self.template_query: Optional[PdfTemplateQuery] = None
         self.enumeration_exception: Optional[BaseException] = None
+        self.failed_tags: int = 0
 
     def process(self) -> None:
         """
@@ -179,6 +180,9 @@ class ProcessPdf:
 
             if self.enumeration_exception is not None:
                 raise self.enumeration_exception
+
+            if self.failed_tags > 0:
+                logger.warning(f"{self.failed_tags} tag(s) were not changed because of the errors above.")
 
             # Document needs to be saved even if there is no change.
             progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP
@@ -380,10 +384,12 @@ class ProcessPdf:
                 set_associated_file_math_ml(element, content, self.mathml_version)
                 logger.info(f"MathML added to [{element_log_id}] on page {page_num + 1}")
 
-        except OpenAIAuthenticationException:
+        except OPENAI_STOP_EXCEPTIONS:
+            # Would fail in the same way for every other tag
             raise
         except ExpectedException as exception:
             # Write the error and continue with the next tag
+            self.failed_tags += 1
             logger.warning(f"Skipping [{element_log_id}]: {exception.message}")
             if exception.sdk_error:
                 logger.warning(exception.sdk_error)
