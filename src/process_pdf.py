@@ -359,6 +359,8 @@ class ProcessPdf:
         element_id: str = element.GetId()
         element_log_id: str = f"{element.GetType(False)} [obj: {element_obj.GetId()}"
         element_log_id += f", id: {element_id}]" if element_id else "]"
+        # " on page N" once the page is known
+        on_page: str = ""
 
         try:
             # Check overwrite flag
@@ -388,9 +390,10 @@ class ProcessPdf:
                 logger.warning(f"Skipping [{element_log_id}]: can't determine the page number")
                 return
 
+            on_page = f" on page {page_num + 1}"
             bbox: PdfRect = element.GetBBox(page_num)
             if bbox.left == bbox.right or bbox.top == bbox.bottom:
-                logger.warning(f"Skipping [{element_log_id}] on page {page_num + 1}: can't determine the bounding box")
+                logger.warning(f"Skipping [{element_log_id}]{on_page}: can't determine the bounding box")
                 return
 
             data: bytearray = render_page(self.pdfix, self.doc, page_num, bbox, self.zoom)
@@ -409,25 +412,25 @@ class ProcessPdf:
 
             content: Optional[str] = response.message.content
             if not content or not content.strip():
-                raise OpenAINoTextException(f"on page {page_num + 1}")
+                raise OpenAINoTextException()
             content = content.strip()
 
             if self.subcommand == "generate-alt-text":
                 set_alternate_text(element, content)
-                logger.info(f"Alternate text set for [{element_log_id}] on page {page_num + 1}")
+                logger.info(f"Alternate text set for [{element_log_id}]{on_page}")
             elif self.subcommand == "generate-table-summary":
                 set_table_summary(element, content)
-                logger.info(f"Table summary set for [{element_log_id}] on page {page_num + 1}")
+                logger.info(f"Table summary set for [{element_log_id}]{on_page}")
             elif self.subcommand == "generate-mathml":
                 # The existing MathML is changed only when there is a valid new one
                 mathml: Optional[str] = clean_mathml(content)
                 if mathml is None:
-                    raise OpenAIInvalidMathmlException(f"on page {page_num + 1}, MathML is not changed")
+                    raise OpenAIInvalidMathmlException("MathML is not changed.")
                 while af_index > -1:
                     element.RemoveAssociatedFile(af_index)
                     af_index = index_of_associated_file(element, self.mathml_version)
                 if set_associated_file_math_ml(element, mathml, self.mathml_version):
-                    logger.info(f"MathML added to [{element_log_id}] on page {page_num + 1}")
+                    logger.info(f"MathML added to [{element_log_id}]{on_page}")
 
         except OPENAI_STOP_EXCEPTIONS:
             # Would fail in the same way for every other tag
@@ -435,6 +438,6 @@ class ProcessPdf:
         except ExpectedException as exception:
             # Write the error and continue with the next tag
             self.failed_tags += 1
-            logger.warning(f"Skipping [{element_log_id}]: {exception.message}")
+            logger.warning(f"Skipping [{element_log_id}]{on_page}: {exception.message}")
             if exception.sdk_error:
                 logger.warning(exception.sdk_error)
