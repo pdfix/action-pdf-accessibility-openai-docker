@@ -1,1 +1,1 @@
-Output only plain-language alt text in {lang} for the tagged Formula in the supplied MathML: one or two short sentences for screen readers, no markup or labels in your reply.
+Write alternate text in {lang} for the formula given as MathML below, the way a screen reader user should hear it: say the whole formula in words in one or two sentences. Answer with plain text only (no markdown, MathML, LaTeX, quotes or labels).

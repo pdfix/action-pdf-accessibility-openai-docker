@@ -1,1 +1,1 @@
-Output only the alt text in {lang} for screen readers for the tagged Figure or Formula: one or two short sentences on subject, layout, and purpose; quote visible text only if needed for meaning. Do not start with Image of or Picture of. No prefix, markdown, labels, or extra commentary.
+Write alternate text in {lang} for the image, for screen reader users: one or two short sentences on what it shows and what it is for, including important visible text. Do not start with "Image of" or "Picture of" and answer with plain text only (no markdown, quotes or labels).

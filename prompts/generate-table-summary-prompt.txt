@@ -1,1 +1,1 @@
-Output only a table summary in {lang} for the tagged Table: brief plain text on what it communicates and how it is organized without listing cell-by-cell data. No preamble.
+Write a table summary in {lang} for the table in the image, for screen reader users: two or three sentences on what the table is about, how its rows and columns are organized and its main point. Do not copy cells and answer with plain prose only (no table, list, markdown or labels).

@@ -36,7 +36,7 @@ from process_pdf import process_pdf
 from process_xml import process_xml
 from prompt import PromptCreator
 
-DEFAULT_LANG: str = "en"
+DEFAULT_LANG: str = "English"
 DEFAULT_MATHML_VERSION: str = "mathml-4"
 DEFAULT_OVERWRITE: bool = False
 DEFAULT_TAGS_COUNT: int = 2
@@ -88,7 +88,9 @@ def set_arguments(
             case "key":
                 parser.add_argument("--key", type=str, default="", nargs="?", help="PDFix license key")
             case "lang":
-                parser.add_argument("--lang", type=str, default=DEFAULT_LANG, help="Language setting")
+                parser.add_argument(
+                    "--lang", type=str, default=DEFAULT_LANG, help="Language of the answer (default: English)."
+                )
             case "mathml-version":
                 parser.add_argument(
                     "--mathml-version",

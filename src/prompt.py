@@ -14,6 +14,48 @@ from pdf_tag_group import PdfTagGroup
 logger: logging.Logger = get_logger("app_logger")
 
 
+# Languages offered in PDFix Desktop by their own names; OpenAI gets the English name too (Slovenčina is Slovak,
+# not Slovenian)
+LANGUAGE_NAMES: dict[str, str] = {
+    "Deutsch": "German",
+    "Español": "Spanish",
+    "Français": "French",
+    "Italiano": "Italian",
+    "Português": "Portuguese",
+    "Nederlands": "Dutch",
+    "Polski": "Polish",
+    "Русский": "Russian",
+    "中文": "Chinese",
+    "日本語": "Japanese",
+    "한국어": "Korean",
+    "Türkçe": "Turkish",
+    "Svenska": "Swedish",
+    "Norsk": "Norwegian",
+    "Suomi": "Finnish",
+    "Čeština": "Czech",
+    "Magyar": "Hungarian",
+    "Slovenčina": "Slovak",
+    "Українська": "Ukrainian",
+    "Ελληνικά": "Greek",
+    "Română": "Romanian",
+}
+
+
+def language_name(lang: str) -> str:
+    """
+    Language for the prompt: a language offered in PDFix Desktop gets its English name, for example
+    "Slovak (Slovenčina)"; any other value is used as it is.
+
+    Args:
+        lang (str): Language from the arguments.
+
+    Returns:
+        Language name for the prompt.
+    """
+    english_name: str | None = LANGUAGE_NAMES.get(lang)
+    return f"{english_name} ({lang})" if english_name else lang
+
+
 class PromptCreator:
     MAX_PROMPT_LENGT: int = 4000
     # IDEAL_PROMPT_LENGT: int = 300
@@ -62,7 +104,10 @@ class PromptCreator:
             Crafted message for chatbot that should contain all information without image itself.
         """
         prompt: str = self._get_the_prompt()
-        formatted_prompt: str = prompt.format(lang=lang, math_ml_version=math_ml_version)
+        # Not str.format, a prompt may contain other braces
+        formatted_prompt: str = prompt.replace("{lang}", language_name(lang)).replace(
+            "{math_ml_version}", math_ml_version
+        )
         if self.group:
             logger.debug("Adding surrounding tags to prompt.")
             formatted_prompt += f"\n{self._craft_json_of_surrounding_tags(self.group)}"
@@ -157,7 +202,7 @@ class PromptCreator:
             var_name: str | Any = match.group(1)
             return match.group(0) if var_name in keep else ""
 
-        return re.sub(r"\{([^}]+)\}", replacer, prompt)
+        return re.sub(r"\{(\w+)\}", replacer, prompt)
 
     def _craft_json_of_surrounding_tags(self, group: PdfTagGroup) -> str:
         """

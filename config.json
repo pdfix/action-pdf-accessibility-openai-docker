@@ -105,16 +105,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate alternate text.",
                     "type": "string",
-                    "value": "Output only alt text in {lang} for screen readers for the tagged Figure or Formula: one or two short sentences on subject and visual role. Use appended surrounding-tag data for context only; do not quote or repeat it. No prefix or markdown. Surrounding tag data:",
+                    "value": "Write alternate text in {lang} for the tagged Figure or Formula in the image, for screen reader users: one or two short sentences on what it shows and why it matters in the document, including important visible text. Do not start with \"Image of\" or \"Picture of\", do not repeat the surrounding text and answer with plain text only (no markdown, quotes or labels). The JSON below lists the surrounding tags as context:",
                     "set": [
                         {
-                            "value": "Output only alt text in {lang} for screen readers for the tagged Figure or Formula: one or two short sentences on subject and visual role. Use appended surrounding-tag data for context only; do not quote or repeat it. No prefix or markdown. Surrounding tag data:"
+                            "value": "Write alternate text in {lang} for the tagged Figure or Formula in the image, for screen reader users: one or two short sentences on what it shows and why it matters in the document, including important visible text. Do not start with \"Image of\" or \"Picture of\", do not repeat the surrounding text and answer with plain text only (no markdown, quotes or labels). The JSON below lists the surrounding tags as context:"
                         },
                         {
-                            "value": "Output only alt text in {lang} for the tagged Figure or Formula. Use appended surrounding-tag data for context only; do not quote it. Objective description: layout, key objects, readable text summarized, important color or material cues if visible. Allow several sentences for complex figures; avoid subjective mood unless clearly shown. Do not start with Image of or Picture of. No prefix or markdown. Surrounding tag data:"
+                            "value": "Write detailed alternate text in {lang} for the tagged Figure or Formula in the image, for screen reader users: its type, layout, main objects, readable text and the trends or values it shows, in several sentences for complex figures, objectively and without guessing. Do not start with \"Image of\" or \"Picture of\", do not repeat the surrounding text and answer with plain text only (no markdown, quotes or labels). The JSON below lists the surrounding tags as context:"
                         },
                         {
-                            "value": "Output only alt text in {lang} for the tagged Figure or Formula. Use appended surrounding-tag data only to infer topic; do not quote it. Factual description woven with concise topical keywords and proper nouns visible in the image so search and assistive tools capture the main entities and purpose. Do not start with Image of or Picture of. No prefix or markdown. Surrounding tag data:"
+                            "value": "Write alternate text in {lang} for the tagged Figure or Formula in the image that names its topic, key entities, proper nouns and data, in one to three factual sentences, so readers and search tools get the main facts. Do not start with \"Image of\" or \"Picture of\", do not repeat the surrounding text and answer with plain text only (no markdown, quotes or labels). The JSON below lists the surrounding tags as context:"
                         }
                     ]
                 },
@@ -203,7 +203,7 @@
                 {
                     "title": "Surrounding Tag Count",
                     "name": "tag_count",
-                    "desc": "How many surrounding tags are included into prompt for AI. For Number 2 1 before and 1 after is taken. Custom prompt does not fill surrounding tags.",
+                    "desc": "How many surrounding tags are added to the prompt as context, half before and half after the tag (2 = one before and one after, 0 = none).",
                     "type": "int",
                     "value": "2"
                 },
@@ -371,16 +371,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate alternate text.",
                     "type": "string",
-                    "value": "Output only the alt text in {lang} for screen readers for the tagged Figure or Formula: one or two short sentences on subject, layout, and purpose; quote visible text only if needed for meaning. Do not start with Image of or Picture of. No prefix, markdown, labels, or extra commentary.",
+                    "value": "Write alternate text in {lang} for the image, for screen reader users: one or two short sentences on what it shows and what it is for, including important visible text. Do not start with \"Image of\" or \"Picture of\" and answer with plain text only (no markdown, quotes or labels).",
                     "set": [
                         {
-                            "value": "Output only the alt text in {lang} for screen readers for the tagged Figure or Formula: one or two short sentences on subject, layout, and purpose; quote visible text only if needed for meaning. Do not start with Image of or Picture of. No prefix, markdown, labels, or extra commentary."
+                            "value": "Write alternate text in {lang} for the image, for screen reader users: one or two short sentences on what it shows and what it is for, including important visible text. Do not start with \"Image of\" or \"Picture of\" and answer with plain text only (no markdown, quotes or labels)."
                         },
                         {
-                            "value": "Output only alt text in {lang} for screen readers for the tagged Figure or Formula: vivid objective description including composition, notable colors or lighting, materials, actions, readable text summarized as needed. Allow richer length for complex scenes; avoid invented emotions. Do not start with Image of or Picture of. No prefix or markdown."
+                            "value": "Write detailed alternate text in {lang} for the image, for screen reader users: its type, layout, main objects, readable text and the trends or values it shows, in several sentences for complex images, objectively and without guessing. Do not start with \"Image of\" or \"Picture of\" and answer with plain text only (no markdown, quotes or labels)."
                         },
                         {
-                            "value": "Output only alt text in {lang} for screen readers for the tagged Figure or Formula: factual description with natural topical keywords and proper nouns readable in the image so search and assistive systems retain main topics, roles, and data highlights. Do not start with Image of or Picture of. No prefix or markdown."
+                            "value": "Write alternate text in {lang} for the image that names its topic, key entities, proper nouns and data, in one to three factual sentences, so readers and search tools get the main facts. Do not start with \"Image of\" or \"Picture of\" and answer with plain text only (no markdown, quotes or labels)."
                         }
                     ]
                 },
@@ -601,16 +601,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate alternate text.",
                     "type": "string",
-                    "value": "Output only plain-language alt text in {lang} for the tagged Formula in the supplied MathML: one or two short sentences for screen readers, no markup or labels in your reply.",
+                    "value": "Write alternate text in {lang} for the formula given as MathML below, the way a screen reader user should hear it: say the whole formula in words in one or two sentences. Answer with plain text only (no markdown, MathML, LaTeX, quotes or labels).",
                     "set": [
                         {
-                            "value": "Output only plain-language alt text in {lang} for the tagged Formula in the supplied MathML: one or two short sentences for screen readers, no markup or labels in your reply."
+                            "value": "Write alternate text in {lang} for the formula given as MathML below, the way a screen reader user should hear it: say the whole formula in words in one or two sentences. Answer with plain text only (no markdown, MathML, LaTeX, quotes or labels)."
                         },
                         {
-                            "value": "Output only plain-language alt text in {lang} for the tagged Formula described by the supplied MathML: objective reading of structure, variables, operators, and relations; paraphrase readable values briefly. Allow several sentences for complex expressions. No markup, prefixes, or headings in your reply."
+                            "value": "Write alternate text in {lang} for the formula given as MathML below, for screen reader users: say the whole formula in words, then explain in one or two sentences what it expresses and what its symbols stand for. Answer with plain text only (no markdown, MathML, LaTeX, quotes or labels)."
                         },
                         {
-                            "value": "Output only plain-language alt text in {lang} for the tagged Formula in the supplied MathML: weave standard math vocabulary, notation names, and domain terms that appear or are clearly implied so retrieval tools capture meaning; stay factual. No markup in your reply."
+                            "value": "Write alternate text in {lang} for the formula given as MathML below: say the formula in words and name the mathematical concepts it uses (for example sum, derivative, matrix, probability), so readers and search tools get its meaning. Answer with plain text only (no markdown, MathML, LaTeX, quotes or labels)."
                         }
                     ]
                 },
@@ -830,16 +830,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate table summary.",
                     "type": "string",
-                    "value": "Output only a table summary in {lang} for the tagged Table: brief plain text on purpose and structure without copying cell data. Use appended surrounding-tag data for context only; do not quote it. Surrounding tag data:",
+                    "value": "Write a table summary in {lang} for the tagged Table in the image, for screen reader users: two or three sentences on what the table is about, how its rows and columns are organized and its main point. Do not copy cells, do not repeat the surrounding text and answer with plain prose only (no table, list, markdown or labels). The JSON below lists the surrounding tags as context:",
                     "set": [
                         {
-                            "value": "Output only a table summary in {lang} for the tagged Table: brief plain text on purpose and structure without copying cell data. Use appended surrounding-tag data for context only; do not quote it. Surrounding tag data:"
+                            "value": "Write a table summary in {lang} for the tagged Table in the image, for screen reader users: two or three sentences on what the table is about, how its rows and columns are organized and its main point. Do not copy cells, do not repeat the surrounding text and answer with plain prose only (no table, list, markdown or labels). The JSON below lists the surrounding tags as context:"
                         },
                         {
-                            "value": "Output only a table summary in {lang} for the tagged Table: explain scope, column and row roles, units, trends, and comparisons without transcribing every cell. Use appended surrounding-tag data for context only; do not quote it. Surrounding tag data:"
+                            "value": "Write a detailed table summary in {lang} for the tagged Table in the image, for screen reader users: four to six sentences on its purpose, row and column headers, units, time period and the most important values, trends or comparisons. Do not copy all cells, do not repeat the surrounding text and answer with plain prose only (no table, list, markdown or labels). The JSON below lists the surrounding tags as context:"
                         },
                         {
-                            "value": "Output only a table summary in {lang} for the tagged Table: concise keywords for dataset, topic, geography, time period, metrics, and axes woven into readable prose; no raw cell dump. Use appended surrounding-tag data for hints only; do not quote it. Surrounding tag data:"
+                            "value": "Write a table summary in {lang} for the tagged Table in the image in two or three factual sentences that name its subject, measures, units, places and time period, so readers and search tools get the main facts. Do not copy cells, do not repeat the surrounding text and answer with plain prose only (no table, list, markdown or labels). The JSON below lists the surrounding tags as context:"
                         }
                     ]
                 },
@@ -928,7 +928,7 @@
                 {
                     "title": "Surrounding Tag Count",
                     "name": "tag_count",
-                    "desc": "How many surrounding tags are included into prompt for AI. For Number 2 1 before and 1 after is taken. Custom prompt does not fill surrounding tags.",
+                    "desc": "How many surrounding tags are added to the prompt as context, half before and half after the tag (2 = one before and one after, 0 = none).",
                     "type": "int",
                     "value": "2"
                 },
@@ -1096,16 +1096,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate table summary.",
                     "type": "string",
-                    "value": "Output only a table summary in {lang} for the tagged Table: brief plain text on what it communicates and how it is organized without listing cell-by-cell data. No preamble.",
+                    "value": "Write a table summary in {lang} for the table in the image, for screen reader users: two or three sentences on what the table is about, how its rows and columns are organized and its main point. Do not copy cells and answer with plain prose only (no table, list, markdown or labels).",
                     "set": [
                         {
-                            "value": "Output only a table summary in {lang} for the tagged Table: brief plain text on what it communicates and how it is organized without listing cell-by-cell data. No preamble."
+                            "value": "Write a table summary in {lang} for the table in the image, for screen reader users: two or three sentences on what the table is about, how its rows and columns are organized and its main point. Do not copy cells and answer with plain prose only (no table, list, markdown or labels)."
                         },
                         {
-                            "value": "Output only a table summary in {lang} for the tagged Table: detail purpose, structure, headers, units, and notable patterns or comparisons visible without copying the entire grid. Plain text, no preamble."
+                            "value": "Write a detailed table summary in {lang} for the table in the image, for screen reader users: four to six sentences on its purpose, row and column headers, units, time period and the most important values, trends or comparisons. Do not copy all cells and answer with plain prose only (no table, list, markdown or labels)."
                         },
                         {
-                            "value": "Output only a table summary in {lang} for the tagged Table: weave factual topical keywords for subject, metrics, geography, or time with a clear synopsis; do not dump cells. Plain text, no preamble."
+                            "value": "Write a table summary in {lang} for the table in the image in two or three factual sentences that name its subject, measures, units, places and time period, so readers and search tools get the main facts. Do not copy cells and answer with plain prose only (no table, list, markdown or labels)."
                         }
                     ]
                 },
@@ -1325,16 +1325,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate formula's MathML.",
                     "type": "string",
-                    "value": "Output only valid MathML {math_ml_version} for the tagged Formula: one well-formed math root with namespace matching the rendered expression, every tag closed, no prose outside MathML. Use appended surrounding-tag data only to disambiguate; do not paste that text into the MathML. Surrounding tag data:",
+                    "value": "Convert the tagged Formula in the image into MathML {math_ml_version} presentation markup that matches it exactly. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed. The JSON below lists the surrounding tags; use them only to read unclear symbols:",
                     "set": [
                         {
-                            "value": "Output only valid MathML {math_ml_version} for the tagged Formula: one well-formed math root with namespace matching the rendered expression, every tag closed, no prose outside MathML. Use appended surrounding-tag data only to disambiguate; do not paste that text into the MathML. Surrounding tag data:"
+                            "value": "Convert the tagged Formula in the image into MathML {math_ml_version} presentation markup that matches it exactly. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed. The JSON below lists the surrounding tags; use them only to read unclear symbols:"
                         },
                         {
-                            "value": "Output only valid MathML {math_ml_version} for the tagged Formula: prefer explicit mrow, mfrac, msup, msub, munder, mover, and munderover so structure is fully spelled out; well-formed, namespace-correct, complete, matching the image. Use surrounding-tag data only to disambiguate; do not insert that text. Surrounding tag data:"
+                            "value": "Convert the tagged Formula in the image into MathML {math_ml_version} presentation markup that matches it exactly, with explicit structure: mrow for groups, mfrac, msqrt, msub, msup, msubsup and munderover for layout, mi, mn and mo for every token. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed. The JSON below lists the surrounding tags; use them only to read unclear symbols:"
                         },
                         {
-                            "value": "Output only valid MathML {math_ml_version} for the tagged Formula: unambiguous, operator-explicit markup mirroring the image for parsers and downstream tools; well-formed single math root with namespace, no commentary. Use surrounding-tag data for disambiguation only; do not include that text in output. Surrounding tag data:"
+                            "value": "Convert the tagged Formula in the image into MathML {math_ml_version} presentation markup that software can read without guessing: explicit mrow groups, fences as mo, invisible operators U+2062 (times) and U+2061 (function application) where they are meant. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed. The JSON below lists the surrounding tags; use them only to read unclear symbols:"
                         }
                     ]
                 },
@@ -1369,7 +1369,7 @@
                 {
                     "title": "Surrounding Tag Count",
                     "name": "tag_count",
-                    "desc": "How many surrounding tags are included into prompt for AI. For Number 2 1 before and 1 after is taken. Custom prompt does not fill surrounding tags.",
+                    "desc": "How many surrounding tags are added to the prompt as context, half before and half after the tag (2 = one before and one after, 0 = none).",
                     "type": "int",
                     "value": "2"
                 },
@@ -1537,16 +1537,16 @@
                     "name": "prompt",
                     "desc": "Prompt used to generate formula's MathML.",
                     "type": "string",
-                    "value": "Output only valid MathML {math_ml_version} for the tagged Formula: a single well-formed root declaring the MathML namespace, matching the expression in the image, every tag closed, no markdown, prose, or text outside the MathML.",
+                    "value": "Convert the formula in the image into MathML {math_ml_version} presentation markup that matches it exactly. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed.",
                     "set": [
                         {
-                            "value": "Output only valid MathML {math_ml_version} for the tagged Formula: a single well-formed root declaring the MathML namespace, matching the expression in the image, every tag closed, no markdown, prose, or text outside the MathML."
+                            "value": "Convert the formula in the image into MathML {math_ml_version} presentation markup that matches it exactly. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed."
                         },
                         {
-                            "value": "Output only valid MathML {math_ml_version} for the tagged Formula: one complete well-formed math root with namespace; expand implicit operations into explicit mrow, mfrac, msup, msub, munder, mover, or munderover where needed for clarity; match the image fully. No text outside MathML."
+                            "value": "Convert the formula in the image into MathML {math_ml_version} presentation markup that matches it exactly, with explicit structure: mrow for groups, mfrac, msqrt, msub, msup, msubsup and munderover for layout, mi, mn and mo for every token. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed."
                         },
                         {
-                            "value": "Output only valid MathML {math_ml_version} for the tagged Formula: explicit operator-rich, well-formed MathML mirroring the image for maximal machine interpretability; namespace-correct single math root, no commentary."
+                            "value": "Convert the formula in the image into MathML {math_ml_version} presentation markup that software can read without guessing: explicit mrow groups, fences as mo, invisible operators U+2062 (times) and U+2061 (function application) where they are meant. Answer with one <math xmlns=\"http://www.w3.org/1998/Math/MathML\"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed."
                         }
                     ]
                 },

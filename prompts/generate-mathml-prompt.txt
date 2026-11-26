@@ -1,1 +1,1 @@
-Output only valid MathML {math_ml_version} for the tagged Formula: a single well-formed root declaring the MathML namespace, matching the expression in the image, every tag closed, no markdown, prose, or text outside the MathML.
+Convert the formula in the image into MathML {math_ml_version} presentation markup that matches it exactly. Answer with one <math xmlns="http://www.w3.org/1998/Math/MathML"> element only: no code fences, text or comments, symbols as Unicode characters (not named entities like &lambda;), every element closed.
