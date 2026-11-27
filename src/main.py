@@ -28,7 +28,7 @@ from exceptions import (
     InvalidRegexOrTemplateException,
 )
 from image_update import DockerImageContainerUpdateChecker
-from logger import get_logger, set_console_level
+from logger import get_logger
 from params_parser import ParamsParser
 from process_image import process_image
 from process_pdf import process_pdf
@@ -40,7 +40,6 @@ DEFAULT_LANG: str = "English"
 DEFAULT_MATHML_VERSION: str = "mathml-4"
 DEFAULT_OVERWRITE: bool = False
 DEFAULT_TAGS_COUNT: int = 2
-DEFAULT_VERBOSE: bool = False
 DEFAULT_ZOOM: float = 2.0
 DEFAULT_TAGS_ALT_TEXT: str = "Figure|Formula"
 DEFAULT_TAGS_TABLE: str = "Table"
@@ -151,8 +150,6 @@ def set_arguments(
                     default=DEFAULT_ZOOM,
                     help="Zoom level for rendering tags into images, from 1.0 to 4.0 (PDF -> PDF only, default: 2.0).",
                 )
-            case "verbose":
-                parser.add_argument("-v", "--verbose", type=str2bool, default=DEFAULT_VERBOSE, help="Verbose output")
 
 
 def run_config_subcommand(args) -> None:
@@ -920,10 +917,6 @@ def check_zoom(zoom: float) -> None:
 # @KA:solution OpenAI rejected the request; the rest of the message says why, for example that the prompt or image is
 # not allowed. Change the prompt or the model and run the action again.
 def run_subcommand(args) -> None:
-    # Print everything into console
-    if args.verbose:
-        set_console_level(logging.DEBUG)
-
     # Check order as in other actions: output extension, output folder, input, zoom, params, then keys
     extensions, message = OUTPUT_EXTENSIONS[args.command]
     output_extension: str = check_output_file(args.output, extensions, message)
@@ -1014,7 +1007,6 @@ def main():
             "prompt",
             "tags-count",
             "zoom",
-            "verbose",
         ],
     )
     parser_generate_table_summary.set_defaults(func=run_subcommand)
@@ -1041,7 +1033,6 @@ def main():
             "prompt",
             "tags-count",
             "zoom",
-            "verbose",
         ],
         True,
         "PDF or image or XML",
@@ -1069,7 +1060,6 @@ def main():
             "prompt",
             "tags-count",
             "zoom",
-            "verbose",
         ],
     )
     parser_generate_mathml.set_defaults(func=run_subcommand)

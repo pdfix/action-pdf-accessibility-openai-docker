@@ -54,7 +54,6 @@ The output extension selects the mode: `.pdf` processes the tags of a tagged PDF
 | `--zoom` | no | Float 1.0–4.0 (default `2.0`) | PDF → PDF: zoom level for rendering each tag into an image |
 | `--name` | no | String | PDFix license name (PDF → PDF) |
 | `--key` | no | String | PDFix license key (PDF → PDF) |
-| `--verbose`, `-v` | no | Boolean (default `false`) | Also log prompts and answers |
 
 ### `generate-alt-text` and `generate-table-summary`
 
