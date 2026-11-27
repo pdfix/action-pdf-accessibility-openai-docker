@@ -45,14 +45,14 @@ MESSAGE_ARG_OPENAI_KEY: str = "OpenAI API key is missing."
 MESSAGE_PDFIX_INITIALIZE: str = "Failed to initialize PDFix SDK."
 MESSAGE_PDFIX_ACTIVATION_FAILED: str = "Failed to activate PDFix SDK account."
 MESSAGE_PDFIX_AUTHORIZATION_FAILED: str = "Failed to authorize PDFix SDK account."
-MESSAGE_PDFIX_FAILED_TO_RENDER: str = "Failed to render PDF Page into image."
+MESSAGE_PDFIX_FAILED_TO_RENDER: str = "Failed to render PDF page into image."
 MESSAGE_PDFIX_FAILED_TO_OPEN: str = "Failed to open PDF document."
 MESSAGE_PDFIX_FAILED_TO_SAVE: str = "Failed to save PDF document."
 MESSAGE_PDFIX_NO_TAGS: str = "PDF document has no tags."
 MESSAGE_PDFIX_FAILED_TO_LOAD_TEMPLATE: str = "Failed to load template file."
 
 MESSAGE_OPENAI_GENERAL_ERROR: str = "OpenAI service error occurred while processing the request."
-MESSAGE_OPENAI_AUTHENTICATION_FAILED: str = "OpenAI Api Key failed to authenticate."
+MESSAGE_OPENAI_AUTHENTICATION_FAILED: str = "OpenAI API key failed to authenticate."
 MESSAGE_OPENAI_RATE_LIMIT_ERROR: str = (
     "You exceeded your current quota, please check your OpenAI plan and billing details."
 )

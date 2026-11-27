@@ -340,7 +340,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
@@ -451,7 +451,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
@@ -511,7 +511,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
@@ -579,7 +579,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
@@ -688,7 +688,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
@@ -755,7 +755,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
@@ -875,7 +875,7 @@ def check_zoom(zoom: float) -> None:
 # every request to the account of the key.
 # @KA:problem "OpenAI API key is missing." (error 19)
 # @KA:solution Enter your OpenAI API key in **OpenAI API Key**.
-# @KA:problem "OpenAI Api Key failed to authenticate." (error 31)
+# @KA:problem "OpenAI API key failed to authenticate." (error 31)
 # @KA:solution OpenAI does not accept the key: it is mistyped, revoked or belongs to a deleted project. Copy the key
 # again from platform.openai.com.
 # @KA:param model
