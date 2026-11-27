@@ -45,6 +45,7 @@ The output extension selects the mode: `.pdf` processes the tags of a tagged PDF
 | `--openai-key` | yes | String | OpenAI API key |
 | `--input`, `-i` | yes | Path to `.pdf`, image or `.xml` as supported by the command | Input file |
 | `--output`, `-o` | yes | Path to `.pdf`, `.txt` or `.xml` as supported by the command | Output file; its folder must exist |
+| `--password` | no | String (default: empty) | Password to open a password-protected PDF |
 | `--model` | no | One of `chat-latest`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `gpt-4o-mini`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5.2`, `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.5`, `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-6-astra`, `o3` (default `gpt-4o-mini`) | OpenAI model; your OpenAI project must have access to it |
 | `--prompt` | no | Text (default: prompt of the command, see `prompts/`) | Your own prompt; `{lang}` and `{math_ml_version}` are replaced |
 | `--params` | no | Path to a `.json` file | Tag filter for PDF → PDF (see [Params JSON](#params-json)) |
@@ -137,6 +138,7 @@ Use `"value": ".*"` to match all tags. Command-specific defaults when `--params`
 | 34 | OpenAI model is not available for the API key |
 | 35 | OpenAI did not return valid MathML |
 | 36 | OpenAI returned no text |
+| 37 | PDF is password-protected (remove the password, or pass it with `--password`) |
 
 ## Examples
 

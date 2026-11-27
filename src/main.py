@@ -115,6 +115,10 @@ def set_arguments(
                 parser.add_argument(
                     "--output", "-o", type=str, required=required_output, help=f"The output {file_type} file"
                 )
+            case "password":
+                parser.add_argument(
+                    "--password", type=str, default="", help="Password to open a password-protected PDF document."
+                )
             case "overwrite":
                 parser.add_argument(
                     "--overwrite", type=str2bool, default=DEFAULT_OVERWRITE, help="Overwrite previous Alt text"
@@ -319,10 +323,11 @@ def check_zoom(zoom: float) -> None:
 # file.
 # @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
 # @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
-# @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 34" (error 24)
-# @KA:solution The PDF is password-protected. Remove the password and run the action again.
 # @KA:problem "PDF document has no tags." (error 26)
 # @KA:solution The PDF is not tagged. Tag it first, for example with AutoTag, and run the action again.
+# @KA:problem "PDF document is password-protected. Remove the password with another action first." (error 37)
+# @KA:solution The PDF needs a password to open. Remove the password with another action or in a PDF editor and run the
+# action again. From the command line, pass the password with `--password`.
 # @KA:param output_pdf
 # @KA:desc Where the PDF with alternate text is saved, a file with the `.pdf` extension. The folder must already exist;
 # an existing file with the same name is overwritten. Both are checked before anything is sent to OpenAI.
@@ -557,10 +562,11 @@ def check_zoom(zoom: float) -> None:
 # file.
 # @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
 # @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
-# @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 34" (error 24)
-# @KA:solution The PDF is password-protected. Remove the password and run the action again.
 # @KA:problem "PDF document has no tags." (error 26)
 # @KA:solution The PDF is not tagged. Tag it first, for example with AutoTag, and run the action again.
+# @KA:problem "PDF document is password-protected. Remove the password with another action first." (error 37)
+# @KA:solution The PDF needs a password to open. Remove the password with another action or in a PDF editor and run the
+# action again. From the command line, pass the password with `--password`.
 # @KA:param output_pdf
 # @KA:desc Where the PDF with table summaries is saved, a file with the `.pdf` extension. The folder must already exist;
 # an existing file with the same name is overwritten. Both are checked before anything is sent to OpenAI.
@@ -732,10 +738,11 @@ def check_zoom(zoom: float) -> None:
 # file.
 # @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
 # @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
-# @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 34" (error 24)
-# @KA:solution The PDF is password-protected. Remove the password and run the action again.
 # @KA:problem "PDF document has no tags." (error 26)
 # @KA:solution The PDF is not tagged. Tag it first, for example with AutoTag, and run the action again.
+# @KA:problem "PDF document is password-protected. Remove the password with another action first." (error 37)
+# @KA:solution The PDF needs a password to open. Remove the password with another action or in a PDF editor and run the
+# action again. From the command line, pass the password with `--password`.
 # @KA:param output_pdf
 # @KA:desc Where the PDF with MathML is saved, a file with the `.pdf` extension. The folder must already exist; an
 # existing file with the same name is overwritten. Both are checked before anything is sent to OpenAI.
@@ -971,6 +978,7 @@ def process_cli(args, regex_template: str | Path) -> None:
             prompt_creator,
             args.tags_count,
             args.zoom,
+            args.password,
         )
     elif is_xml_input:
         process_xml(args.openai_key, args.input, args.output, args.model, lang, prompt_creator)
@@ -998,6 +1006,7 @@ def main():
             "openai-key",
             "input",
             "output",
+            "password",
             "model",
             "lang",
             "params",
@@ -1024,6 +1033,7 @@ def main():
             "openai-key",
             "input",
             "output",
+            "password",
             "model",
             "lang",
             "params",
@@ -1051,6 +1061,7 @@ def main():
             "openai-key",
             "input",
             "output",
+            "password",
             "model",
             "params",
             "mathml-version",

@@ -26,6 +26,7 @@ from pdfixsdk import (
 from tqdm import tqdm
 
 from ai import openai_prompt_with_image
+from constants import SDK_ERROR_INVALID_PASSWORD
 from exceptions import (
     OPENAI_STOP_EXCEPTIONS,
     ExpectedException,
@@ -36,6 +37,7 @@ from exceptions import (
     PdfixFailedToSaveException,
     PdfixInitializeException,
     PdfixNoTagsException,
+    PdfPasswordException,
 )
 from logger import get_logger
 from page_renderer import render_page
@@ -72,6 +74,7 @@ def process_pdf(
     prompt_creator: PromptCreator,
     surround_tags_count: int,
     zoom: float,
+    password: str = "",
 ) -> None:
     ProcessPdf(
         subcommand,
@@ -88,6 +91,7 @@ def process_pdf(
         prompt_creator,
         surround_tags_count,
         zoom,
+        password,
     ).process()
 
 
@@ -110,6 +114,7 @@ class ProcessPdf:
         prompt_creator: PromptCreator,
         surround_tags_count: int,
         zoom: float,
+        password: str = "",
     ) -> None:
         """
         Initialize the ProcessPdf class.
@@ -129,6 +134,7 @@ class ProcessPdf:
             prompt_creator (PromptCreator): The prompt creator.
             surround_tags_count (int): The number of tags to surround.
             zoom (float): Zoom level for rendering the tags.
+            password (str): Password of the PDF document, empty when it has none.
         """
         self.subcommand: str = subcommand
         self.license_name: Optional[str] = license_name
@@ -144,6 +150,7 @@ class ProcessPdf:
         self.prompt_creator: PromptCreator = prompt_creator
         self.tags_from_left: int = int(surround_tags_count / 2)
         self.zoom: float = zoom
+        self.password: str = password
 
         self.pdfix: Optional[Pdfix] = None
         self.doc: Optional[PdfDoc] = None
@@ -168,8 +175,10 @@ class ProcessPdf:
 
             authorize_sdk(self.pdfix, self.license_name, self.license_key)
 
-            self.doc = self.pdfix.OpenDoc(self.input_path, "")
+            self.doc = self.pdfix.OpenDoc(self.input_path, self.password)
             if self.doc is None:
+                if self.pdfix.GetErrorType() == SDK_ERROR_INVALID_PASSWORD:
+                    raise PdfPasswordException(self.pdfix, self.input_path)
                 raise PdfixFailedToOpenException(self.pdfix, self.input_path)
 
             self.struct_tree = self.doc.GetStructTree()

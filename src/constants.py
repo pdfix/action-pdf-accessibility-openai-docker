@@ -26,3 +26,4 @@ OPENAI_MODELS: tuple[str, ...] = (
     "gpt-6-astra",
     "o3",
 )
+SDK_ERROR_INVALID_PASSWORD: int = 34  # PDFix SDK error type of OpenDoc with a missing or wrong password

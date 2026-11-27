@@ -27,6 +27,7 @@ EC_OPENAI_SERVICE_UNAVAILABLE: int = 33
 EC_OPENAI_MODEL_NOT_AVAILABLE: int = 34
 EC_OPENAI_INVALID_MATHML: int = 35
 EC_OPENAI_NO_TEXT: int = 36
+EC_PDF_PASSWORD: int = 37
 
 MESSAGE_ARG_GENERAL: str = "Failed to parse arguments. Please check the usage and try again."
 MESSAGE_ARG_INVALID_REGEX_OR_TEMPLATE: str = "Invalid regex or template. Please check the usage and try again."
@@ -59,6 +60,7 @@ MESSAGE_OPENAI_SERVICE_UNAVAILABLE: str = "OpenAI service is temporarily unavail
 MESSAGE_OPENAI_MODEL_NOT_AVAILABLE: str = "OpenAI model is not available for this OpenAI API key."
 MESSAGE_OPENAI_INVALID_MATHML: str = "OpenAI did not return valid MathML."
 MESSAGE_OPENAI_NO_TEXT: str = "OpenAI returned no text."
+MESSAGE_PDF_PASSWORD: str = "PDF document is password-protected. Remove the password with another action first."
 
 
 def format_sdk_error(pdfix: Pdfix) -> str:
@@ -243,3 +245,8 @@ OPENAI_STOP_EXCEPTIONS: tuple[type[OpenAIException], ...] = (
     OpenAIServiceUnavailableException,
     OpenAIModelNotAvailableException,
 )
+
+
+class PdfPasswordException(PdfixException):
+    def __init__(self, pdfix: Pdfix, pdf_path: str = "") -> None:
+        super().__init__(pdfix, EC_PDF_PASSWORD, f"{MESSAGE_PDF_PASSWORD} {pdf_path}")
