@@ -76,7 +76,7 @@ The output extension selects the mode: `.pdf` processes the tags of a tagged PDF
 
 `tag_names` is an ECMAScript regular expression matching tag names, or a template `tag_update` object.
 
-Example (`example/params_alt_text.json`) — match `Figure` or `Formula` tags:
+Example (`examples/params_alt_text.json`) — match `Figure` or `Formula` tags:
 
 ```json
 [
@@ -149,7 +149,7 @@ docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest
   generate-alt-text --openai-key "${OPENAI_API_KEY}" \
   --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
   -i /data/input.pdf -o /data/output.pdf \
-  --params /data/example/params_alt_text.json --lang German --overwrite true
+  --params /data/examples/params_alt_text.json --lang German --overwrite true
 ```
 
 Table summaries in a PDF:
