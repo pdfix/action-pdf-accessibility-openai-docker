@@ -1,7 +1,6 @@
 import logging
 from typing import Any
 
-import httpx
 from openai import (
     APIConnectionError,
     AuthenticationError,
@@ -11,6 +10,7 @@ from openai import (
     OpenAIError,
     PermissionDeniedError,
     RateLimitError,
+    Timeout,
 )
 from openai.types.chat.chat_completion import ChatCompletion, Choice
 
@@ -91,7 +91,7 @@ def ask_openai(openai_key: str, model: str, content: list[dict[str, Any]], max_t
         First (most probable) response from OpenAI.
     """
     try:
-        with OpenAI(api_key=openai_key, timeout=httpx.Timeout(None, connect=10, read=60, write=30)) as client:
+        with OpenAI(api_key=openai_key, timeout=Timeout(None, connect=10, read=60, write=30)) as client:
             response: ChatCompletion = client.chat.completions.create(
                 model=model,
                 messages=[{"role": "user", "content": content}],  # type: ignore[misc, list-item]
