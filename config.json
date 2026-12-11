@@ -35,6 +35,14 @@
             ],
             "params": [
                 {
+                    "title": "OpenAI API Key",
+                    "name": "openai_key",
+                    "desc": "OpenAI API Key",
+                    "flags": 96,
+                    "type": "string",
+                    "value": ""
+                },
+                {
                     "title": "Tags",
                     "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
                     "name": "tag_names",
@@ -48,12 +56,11 @@
                     ]
                 },
                 {
-                    "title": "OpenAI API Key",
-                    "name": "openai_key",
-                    "desc": "OpenAI API Key",
-                    "flags": 96,
-                    "type": "string",
-                    "value": ""
+                    "title": "Overwrite",
+                    "desc": "Replace the alternate text if it exists",
+                    "name": "overwrite",
+                    "type": "bool",
+                    "value": false
                 },
                 {
                     "title": "Model",
@@ -209,11 +216,11 @@
                     ]
                 },
                 {
-                    "title": "Overwrite",
-                    "desc": "Replace the alternate text if it exists",
-                    "name": "overwrite",
-                    "type": "bool",
-                    "value": false
+                    "title": "Rendering Zoom Level",
+                    "name": "zoom",
+                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
+                    "type": "float",
+                    "value": "2.0"
                 },
                 {
                     "title": "Surrounding Tag Count",
@@ -221,13 +228,6 @@
                     "desc": "How many surrounding tags are added to the prompt as context, half before and half after the tag (2 = one before and one after, 0 = none).",
                     "type": "int",
                     "value": "2"
-                },
-                {
-                    "title": "Rendering Zoom Level",
-                    "name": "zoom",
-                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
-                    "type": "float",
-                    "value": "2.0"
                 }
             ],
             "errors": {
@@ -767,6 +767,14 @@
             ],
             "params": [
                 {
+                    "title": "OpenAI API Key",
+                    "name": "openai_key",
+                    "desc": "OpenAI API Key",
+                    "flags": 96,
+                    "type": "string",
+                    "value": ""
+                },
+                {
                     "title": "Tags",
                     "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
                     "name": "tag_names",
@@ -780,12 +788,11 @@
                     ]
                 },
                 {
-                    "title": "OpenAI API Key",
-                    "name": "openai_key",
-                    "desc": "OpenAI API Key",
-                    "flags": 96,
-                    "type": "string",
-                    "value": ""
+                    "title": "Overwrite",
+                    "desc": "Replace the table summary if it exists",
+                    "name": "overwrite",
+                    "type": "bool",
+                    "value": false
                 },
                 {
                     "title": "Model",
@@ -941,11 +948,11 @@
                     ]
                 },
                 {
-                    "title": "Overwrite",
-                    "desc": "Replace the table summary if it exists",
-                    "name": "overwrite",
-                    "type": "bool",
-                    "value": false
+                    "title": "Rendering Zoom Level",
+                    "name": "zoom",
+                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
+                    "type": "float",
+                    "value": "2.0"
                 },
                 {
                     "title": "Surrounding Tag Count",
@@ -953,13 +960,6 @@
                     "desc": "How many surrounding tags are added to the prompt as context, half before and half after the tag (2 = one before and one after, 0 = none).",
                     "type": "int",
                     "value": "2"
-                },
-                {
-                    "title": "Rendering Zoom Level",
-                    "name": "zoom",
-                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
-                    "type": "float",
-                    "value": "2.0"
                 }
             ],
             "errors": {
@@ -1266,6 +1266,14 @@
             ],
             "params": [
                 {
+                    "title": "OpenAI API Key",
+                    "name": "openai_key",
+                    "desc": "OpenAI API Key",
+                    "flags": 96,
+                    "type": "string",
+                    "value": ""
+                },
+                {
                     "title": "Tags",
                     "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
                     "name": "tag_names",
@@ -1279,12 +1287,11 @@
                     ]
                 },
                 {
-                    "title": "OpenAI API Key",
-                    "name": "openai_key",
-                    "desc": "OpenAI API Key",
-                    "flags": 96,
-                    "type": "string",
-                    "value": ""
+                    "title": "Overwrite",
+                    "name": "overwrite",
+                    "desc": "Replace the MathML associated file if one already exists for the selected MathML version",
+                    "type": "bool",
+                    "value": false
                 },
                 {
                     "title": "Model",
@@ -1386,11 +1393,11 @@
                     ]
                 },
                 {
-                    "title": "Overwrite",
-                    "name": "overwrite",
-                    "desc": "Replace the MathML associated file if one already exists for the selected MathML version",
-                    "type": "bool",
-                    "value": false
+                    "title": "Rendering Zoom Level",
+                    "name": "zoom",
+                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
+                    "type": "float",
+                    "value": "2.0"
                 },
                 {
                     "title": "Surrounding Tag Count",
@@ -1398,13 +1405,6 @@
                     "desc": "How many surrounding tags are added to the prompt as context, half before and half after the tag (2 = one before and one after, 0 = none).",
                     "type": "int",
                     "value": "2"
-                },
-                {
-                    "title": "Rendering Zoom Level",
-                    "name": "zoom",
-                    "desc": "Zoom level used to render the area of each tag into an image sent to OpenAI, from 1.0 to 4.0.",
-                    "type": "float",
-                    "value": "2.0"
                 }
             ],
             "errors": {

@@ -56,14 +56,14 @@ The output extension selects the mode: `.pdf` processes the tags of a tagged PDF
 | Name | Mode | Value (PDFix Desktop default) | Description |
 |---|---|---|---|
 | `openai_key` | all | Text | OpenAI API key |
+| `tag_names` | PDF → PDF | ECMAScript regex of tag names, or a template `tag_update` object (`Figure\|Formula`, `Table`, `Formula`) | Tags to process |
+| `overwrite` | PDF → PDF | `true` or `false` (`false`) | Replace existing alternate text / summary / MathML of the same version |
 | `model` | all | One of `chat-latest`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `gpt-4o-mini`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5.2`, `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.5`, `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-6-astra`, `o3` (`gpt-4o-mini`) | OpenAI model; your OpenAI project must have access to it |
 | `prompt` | all | Text; empty = prompt of the command, see `prompts/` | Your own prompt; `{lang}` and `{math_ml_version}` are replaced |
 | `lang` | all, `generate-alt-text` and `generate-table-summary` | Language name (`English`) | Language of the answer, for example `German` or `Slovenčina` |
 | `mathml_version` | all, `generate-mathml` | One of `mathml-1`, `mathml-2`, `mathml-3`, `mathml-4` (`mathml-4`) | MathML version asked from OpenAI; also the name of the associated file (`mathml-4.xml`) |
-| `tag_names` | PDF → PDF | ECMAScript regex of tag names, or a template `tag_update` object (`Figure\|Formula`, `Table`, `Formula`) | Tags to process |
-| `overwrite` | PDF → PDF | `true` or `false` (`false`) | Replace existing alternate text / summary / MathML of the same version |
-| `tag_count` | PDF → PDF | Whole number, 0 or more, as number or text (`2`) | Surrounding tags added to the prompt as context, half before and half after the tag |
 | `zoom` | PDF → PDF | Number or text, range **1.0–4.0** (`2.0`) | Zoom level for rendering each tag into an image |
+| `tag_count` | PDF → PDF | Whole number, 0 or more, as number or text (`2`) | Surrounding tags added to the prompt as context, half before and half after the tag |
 
 Examples for PDF → PDF with the defaults: `examples/params_alt_text.json`, `examples/params_table.json` and `examples/params_mathml.json`; fill in `openai_key`. Use `".*"` in `tag_names` to match all tags. A minimal params file for image → TXT:
 

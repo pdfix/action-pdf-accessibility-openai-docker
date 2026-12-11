@@ -1,5 +1,9 @@
 [
     {
+        "name": "openai_key",
+        "value": ""
+    },
+    {
         "title": "Tags",
         "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
         "name": "tag_names",
@@ -13,8 +17,8 @@
         ]
     },
     {
-        "name": "openai_key",
-        "value": ""
+        "name": "overwrite",
+        "value": false
     },
     {
         "name": "model",
@@ -29,15 +33,11 @@
         "value": "English"
     },
     {
-        "name": "overwrite",
-        "value": false
+        "name": "zoom",
+        "value": "2.0"
     },
     {
         "name": "tag_count",
         "value": "2"
-    },
-    {
-        "name": "zoom",
-        "value": "2.0"
     }
 ]
