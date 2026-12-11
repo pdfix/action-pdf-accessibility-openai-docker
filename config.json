@@ -14,7 +14,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --lang \"${lang}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --zoom \"${zoom}\" --name \"${license_name}\" --key \"${license_key}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text -i \"${input_pdf}\" -o \"${output_pdf}\" --params \"${params}\" --name \"${license_name}\" --key \"${license_key}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -31,6 +31,21 @@
                     "type": "file_path",
                     "ext": "pdf",
                     "value": ""
+                }
+            ],
+            "params": [
+                {
+                    "title": "Tags",
+                    "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
+                    "name": "tag_names",
+                    "type": "tag",
+                    "value": "Figure|Formula",
+                    "values": [
+                        {
+                            "desc": "All tags",
+                            "value": ".*"
+                        }
+                    ]
                 },
                 {
                     "title": "OpenAI API Key",
@@ -215,21 +230,6 @@
                     "value": "2.0"
                 }
             ],
-            "params": [
-                {
-                    "title": "Tags",
-                    "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
-                    "name": "tag_names",
-                    "type": "tag",
-                    "value": "Figure|Formula",
-                    "values": [
-                        {
-                            "desc": "All tags",
-                            "value": ".*"
-                        }
-                    ]
-                }
-            ],
             "errors": {
                 "10": "Failed to parse arguments. Please check the usage and try again.",
                 "11": "Invalid regex or template. Please check the usage and try again.",
@@ -273,7 +273,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text --openai-key \"${openai_key}\" -i \"${input_jpg}\" -o \"${output_txt}\" --model \"${model}\" --prompt \"${prompt}\" --lang \"${lang}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text -i \"${input_jpg}\" -o \"${output_txt}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_jpg",
@@ -299,6 +299,16 @@
                     "type": "float",
                     "value": "2.0"
                 },
+                {
+                    "title": "Overwrite",
+                    "name": "overwrite",
+                    "desc": "Replace the alternate text if it exists",
+                    "flags": 128,
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "params": [
                 {
                     "title": "OpenAI API Key",
                     "name": "openai_key",
@@ -459,14 +469,6 @@
                             "value": "Rom\u00e2n\u0103"
                         }
                     ]
-                },
-                {
-                    "title": "Overwrite",
-                    "name": "overwrite",
-                    "desc": "Replace the alternate text if it exists",
-                    "flags": 128,
-                    "type": "bool",
-                    "value": false
                 }
             ],
             "errors": {
@@ -512,7 +514,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text --openai-key \"${openai_key}\" -i \"${input_xml}\" -o \"${output_txt}\" --model \"${model}\" --prompt \"${prompt}\" --lang \"${lang}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-alt-text -i \"${input_xml}\" -o \"${output_txt}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_xml",
@@ -530,6 +532,16 @@
                     "ext": "txt",
                     "value": ""
                 },
+                {
+                    "title": "Overwrite",
+                    "name": "overwrite",
+                    "desc": "Replace the alternate text if it exists",
+                    "flags": 128,
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "params": [
                 {
                     "title": "OpenAI API Key",
                     "name": "openai_key",
@@ -690,14 +702,6 @@
                             "value": "Rom\u00e2n\u0103"
                         }
                     ]
-                },
-                {
-                    "title": "Overwrite",
-                    "name": "overwrite",
-                    "desc": "Replace the alternate text if it exists",
-                    "flags": 128,
-                    "type": "bool",
-                    "value": false
                 }
             ],
             "errors": {
@@ -742,7 +746,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-table-summary --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --lang \"${lang}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --zoom \"${zoom}\" --name \"${license_name}\" --key \"${license_key}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-table-summary -i \"${input_pdf}\" -o \"${output_pdf}\" --params \"${params}\" --name \"${license_name}\" --key \"${license_key}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -759,6 +763,21 @@
                     "type": "file_path",
                     "ext": "pdf",
                     "value": ""
+                }
+            ],
+            "params": [
+                {
+                    "title": "Tags",
+                    "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
+                    "name": "tag_names",
+                    "type": "tag",
+                    "value": "Table",
+                    "values": [
+                        {
+                            "desc": "All tags",
+                            "value": ".*"
+                        }
+                    ]
                 },
                 {
                     "title": "OpenAI API Key",
@@ -943,21 +962,6 @@
                     "value": "2.0"
                 }
             ],
-            "params": [
-                {
-                    "title": "Tags",
-                    "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
-                    "name": "tag_names",
-                    "type": "tag",
-                    "value": "Table",
-                    "values": [
-                        {
-                            "desc": "All tags",
-                            "value": ".*"
-                        }
-                    ]
-                }
-            ],
             "errors": {
                 "10": "Failed to parse arguments. Please check the usage and try again.",
                 "11": "Invalid regex or template. Please check the usage and try again.",
@@ -1001,7 +1005,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-table-summary --openai-key \"${openai_key}\" -i \"${input_jpg}\" -o \"${output_txt}\" --model \"${model}\" --prompt \"${prompt}\" --lang \"${lang}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-table-summary -i \"${input_jpg}\" -o \"${output_txt}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_jpg",
@@ -1027,6 +1031,16 @@
                     "type": "float",
                     "value": "2.0"
                 },
+                {
+                    "title": "Overwrite",
+                    "name": "overwrite",
+                    "desc": "Replace the table summary if it exists",
+                    "flags": 128,
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "params": [
                 {
                     "title": "OpenAI API Key",
                     "name": "openai_key",
@@ -1187,14 +1201,6 @@
                             "value": "Rom\u00e2n\u0103"
                         }
                     ]
-                },
-                {
-                    "title": "Overwrite",
-                    "name": "overwrite",
-                    "desc": "Replace the table summary if it exists",
-                    "flags": 128,
-                    "type": "bool",
-                    "value": false
                 }
             ],
             "errors": {
@@ -1239,7 +1245,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-mathml --openai-key \"${openai_key}\" -i \"${input_pdf}\" -o \"${output_pdf}\" --model \"${model}\" --prompt \"${prompt}\" --params \"${params}\" --mathml-version \"${mathml_version}\" --overwrite \"${overwrite}\" --tags-count \"${tag_count}\" --zoom \"${zoom}\" --name \"${license_name}\" --key \"${license_key}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-mathml -i \"${input_pdf}\" -o \"${output_pdf}\" --params \"${params}\" --name \"${license_name}\" --key \"${license_key}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -1256,6 +1262,21 @@
                     "type": "file_path",
                     "ext": "pdf",
                     "value": ""
+                }
+            ],
+            "params": [
+                {
+                    "title": "Tags",
+                    "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
+                    "name": "tag_names",
+                    "type": "tag",
+                    "value": "Formula",
+                    "values": [
+                        {
+                            "desc": "All tags",
+                            "value": ".*"
+                        }
+                    ]
                 },
                 {
                     "title": "OpenAI API Key",
@@ -1386,21 +1407,6 @@
                     "value": "2.0"
                 }
             ],
-            "params": [
-                {
-                    "title": "Tags",
-                    "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
-                    "name": "tag_names",
-                    "type": "tag",
-                    "value": "Formula",
-                    "values": [
-                        {
-                            "desc": "All tags",
-                            "value": ".*"
-                        }
-                    ]
-                }
-            ],
             "errors": {
                 "10": "Failed to parse arguments. Please check the usage and try again.",
                 "11": "Invalid regex or template. Please check the usage and try again.",
@@ -1444,7 +1450,7 @@
                 "name": "pdfix/pdf-accessibility-openai",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-mathml --openai-key \"${openai_key}\" -i \"${input_jpg}\" -o \"${output_xml}\" --model \"${model}\" --prompt \"${prompt}\" --mathml-version \"${mathml_version}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-openai:latest generate-mathml -i \"${input_jpg}\" -o \"${output_xml}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_jpg",
@@ -1470,6 +1476,16 @@
                     "type": "float",
                     "value": "2.0"
                 },
+                {
+                    "title": "Overwrite",
+                    "name": "overwrite",
+                    "desc": "Replace the MathML if it exists",
+                    "flags": 128,
+                    "type": "bool",
+                    "value": false
+                }
+            ],
+            "params": [
                 {
                     "title": "OpenAI API Key",
                     "name": "openai_key",
@@ -1576,14 +1592,6 @@
                             "value": "mathml-4"
                         }
                     ]
-                },
-                {
-                    "title": "Overwrite",
-                    "name": "overwrite",
-                    "desc": "Replace the MathML if it exists",
-                    "flags": 128,
-                    "type": "bool",
-                    "value": false
                 }
             ],
             "errors": {

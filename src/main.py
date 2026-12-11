@@ -7,11 +7,11 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from PIL import Image
 
-from constants import CONFIG_FILE, DEFAULT_OPENAI_MODEL, OPENAI_MODELS, SUPPORTED_IMAGE_EXT
+from constants import CONFIG_FILE, OPENAI_MODELS, SUPPORTED_IMAGE_EXT
 from exceptions import (
     EC_ARG_GENERAL,
     MESSAGE_ARG_GENERAL,
@@ -23,6 +23,7 @@ from exceptions import (
     ArgumentOpenAIKeyException,
     ArgumentOutputExtensionException,
     ArgumentOutputFolderNotExistsException,
+    ArgumentParamsException,
     ArgumentZoomException,
     ExpectedException,
     InvalidRegexOrTemplateException,
@@ -38,34 +39,9 @@ from utils import clean_mathml
 
 DEFAULT_LANG: str = "English"
 DEFAULT_MATHML_VERSION: str = "mathml-4"
-DEFAULT_OVERWRITE: bool = False
-DEFAULT_TAGS_COUNT: int = 2
-DEFAULT_ZOOM: float = 2.0
-DEFAULT_TAGS_ALT_TEXT: str = "Figure|Formula"
-DEFAULT_TAGS_TABLE: str = "Table"
-DEFAULT_TAGS_MATHML: str = "Formula"
+MATHML_VERSIONS: tuple[str, ...] = ("mathml-1", "mathml-2", "mathml-3", "mathml-4")
 
 logger: logging.Logger = get_logger("app_logger")
-
-
-def str2bool(value: Any) -> bool:
-    """
-    Helper function to convert argument to boolean.
-
-    Args:
-        value (Any): The value to convert to boolean.
-
-    Returns:
-        Parsed argument as boolean.
-    """
-    if isinstance(value, bool):
-        return value
-    if value.lower() in ("yes", "true", "t", "1"):
-        return True
-    elif value.lower() in ("no", "false", "f", "0"):
-        return False
-    else:
-        raise ValueError("Boolean value expected.")
 
 
 def set_arguments(
@@ -86,30 +62,8 @@ def set_arguments(
                 parser.add_argument("--input", "-i", type=str, required=True, help=f"The input {file_type} file")
             case "key":
                 parser.add_argument("--key", type=str, default="", nargs="?", help="PDFix license key")
-            case "lang":
-                parser.add_argument(
-                    "--lang", type=str, default=DEFAULT_LANG, help="Language of the answer (default: English)."
-                )
-            case "mathml-version":
-                parser.add_argument(
-                    "--mathml-version",
-                    type=str,
-                    choices=["mathml-1", "mathml-2", "mathml-3", "mathml-4"],
-                    default=DEFAULT_MATHML_VERSION,
-                    help="MathML version",
-                )
-            case "model":
-                parser.add_argument(
-                    "--model",
-                    type=str,
-                    choices=list(OPENAI_MODELS),
-                    default=DEFAULT_OPENAI_MODEL,
-                    help="OpenAI model to use for processing",
-                )
             case "name":
                 parser.add_argument("--name", type=str, default="", nargs="?", help="PDFix license name")
-            case "openai-key":
-                parser.add_argument("--openai-key", type=str, required=True, help="OpenAI API key")
             case "output":
                 parser.add_argument(
                     "--output", "-o", type=str, required=required_output, help=f"The output {file_type} file"
@@ -118,37 +72,12 @@ def set_arguments(
                 parser.add_argument(
                     "--password", type=str, default="", help="Password to open a password-protected PDF document."
                 )
-            case "overwrite":
-                parser.add_argument(
-                    "--overwrite", type=str2bool, default=DEFAULT_OVERWRITE, help="Overwrite previous Alt text"
-                )
             case "params":
                 parser.add_argument(
                     "--params",
                     type=str,
-                    required=False,
-                    help="Path to JSON file with tag filter parameters (required for PDF → PDF).",
-                )
-            case "prompt":
-                parser.add_argument(
-                    "--prompt",
-                    type=str,
-                    default="",
-                    help="Prompt used for generating response. If not provided, default prompt will be used.",
-                )
-            case "tags-count":
-                parser.add_argument(
-                    "--tags-count",
-                    type=int,
-                    default=DEFAULT_TAGS_COUNT,
-                    help="How many surrounding tags information is used in prompt (works only with pdf files).",
-                )
-            case "zoom":
-                parser.add_argument(
-                    "--zoom",
-                    type=float,
-                    default=DEFAULT_ZOOM,
-                    help="Zoom level for rendering tags into images, from 1.0 to 4.0 (PDF -> PDF only, default: 2.0).",
+                    required=True,
+                    help="Path to JSON file with parameters (OpenAI key, model, prompt, language and more).",
                 )
 
 
@@ -172,47 +101,6 @@ def get_pdfix_config(path: str) -> None:
         else:
             with open(path, "w") as out:
                 out.write(file.read())
-
-
-def default_tags_for_command(command: str) -> str:
-    """
-    Return the default tag regex for a command when --params is omitted.
-
-    Args:
-        command (str): Subcommand name.
-
-    Returns:
-        Default ECMAScript regular expression for tag names.
-    """
-    if command == "generate-table-summary":
-        return DEFAULT_TAGS_TABLE
-    if command == "generate-mathml":
-        return DEFAULT_TAGS_MATHML
-    return DEFAULT_TAGS_ALT_TEXT
-
-
-def resolve_regex_template(args) -> str | Path | dict:
-    """
-    Resolve tag filter from --params (regex or template) or command defaults.
-
-    Args:
-        args: Parsed CLI arguments.
-
-    Returns:
-        Either a regex string, a template dict, or (via caller) a Path to template JSON.
-    """
-    params_path: Optional[str] = getattr(args, "params", None)
-    if not params_path:
-        return default_tags_for_command(args.command)
-
-    params_parser = ParamsParser(params_path, ["tag_names"])
-    params_parser.parse()
-    tag_names: Any = params_parser.params["tag_names"]
-    if isinstance(tag_names, str):
-        return tag_names
-    if isinstance(tag_names, dict):
-        return tag_names
-    raise InvalidRegexOrTemplateException()
 
 
 # Allowed output extensions of each command and the message when the extension is not allowed
@@ -293,15 +181,173 @@ def check_input_xml(input_path: str) -> None:
         raise ArgumentInputNotXmlException(input_path)
 
 
-def check_zoom(zoom: float) -> None:
+def read_params(params_path: str) -> dict[str, Any]:
     """
-    Check the rendering zoom level.
+    Read the params JSON file into a dictionary of param name and value.
 
     Args:
-        zoom (float): Zoom level for rendering the tags.
+        params_path (str): Path to params JSON file.
+
+    Returns:
+        Param values by name.
     """
+    params_parser = ParamsParser(params_path, [])
+    params_parser.parse()
+    return params_parser.params
+
+
+def check_regex_or_template(params: dict[str, Any], name: str) -> Any:
+    """
+    Selection of tags from params: regex text or template object.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+        name (str): Param name, "tag_names".
+
+    Returns:
+        Regex (str) or template (dict).
+    """
+    try:
+        value: Any = params[name]
+    except KeyError:
+        raise ArgumentParamsException(f"Missing parameter '{name}'.")
+    if not isinstance(value, (str, dict)):
+        raise InvalidRegexOrTemplateException()
+    return value
+
+
+def parse_text(params: dict[str, Any], name: str) -> str:
+    """
+    Text value from params, for example the prompt or the language.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+        name (str): Param name.
+
+    Returns:
+        Value of the param as text.
+    """
+    try:
+        return str(params[name])
+    except KeyError:
+        raise ArgumentParamsException(f"Missing parameter '{name}'.")
+
+
+def check_model(params: dict[str, Any]) -> str:
+    """
+    OpenAI model from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        One of the supported OpenAI models.
+    """
+    model: str = parse_text(params, "model")
+    if model not in OPENAI_MODELS:
+        raise ArgumentParamsException(f"Parameter 'model' must be one of {', '.join(OPENAI_MODELS)}, not '{model}'.")
+    return model
+
+
+def check_mathml_version(params: dict[str, Any]) -> str:
+    """
+    MathML version from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        One of mathml-1 to mathml-4.
+    """
+    mathml_version: str = parse_text(params, "mathml_version")
+    if mathml_version not in MATHML_VERSIONS:
+        allowed: str = ", ".join(MATHML_VERSIONS)
+        raise ArgumentParamsException(f"Parameter 'mathml_version' must be one of {allowed}, not '{mathml_version}'.")
+    return mathml_version
+
+
+def check_overwrite(params: dict[str, Any]) -> bool:
+    """
+    Whether already existing text is overwritten, from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        True to overwrite existing text.
+    """
+    try:
+        value: Any = params["overwrite"]
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'overwrite'.")
+    # PDFix Desktop writes JSON true/false; text is accepted for params written by hand
+    if isinstance(value, bool):
+        return value
+    if str(value).lower() in ("yes", "true", "t", "1"):
+        return True
+    if str(value).lower() in ("no", "false", "f", "0"):
+        return False
+    raise ArgumentParamsException(f"Parameter 'overwrite' must be true or false, not '{value}'.")
+
+
+def check_tag_count(params: dict[str, Any]) -> int:
+    """
+    How many surrounding tags are sent to OpenAI as context, from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        Number of surrounding tags, 0 or more.
+    """
+    try:
+        # PDFix Desktop writes the value as text ("2") or as number when the user changes it
+        tag_count: int = int(params["tag_count"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'tag_count'.")
+    except (TypeError, ValueError):
+        raise ArgumentParamsException(f"Parameter 'tag_count' must be a whole number, not '{params['tag_count']}'.")
+    if tag_count < 0:
+        raise ArgumentParamsException(f"Parameter 'tag_count' must be 0 or more, not '{tag_count}'.")
+    return tag_count
+
+
+def check_zoom(params: dict[str, Any]) -> float:
+    """
+    Zoom level for rendering tags into images, from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        Zoom level from 1.0 to 4.0.
+    """
+    try:
+        # PDFix Desktop writes the value as text ("2.0") or as number when the user changes it
+        zoom: float = float(params["zoom"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'zoom'.")
+    except (TypeError, ValueError):
+        raise ArgumentParamsException(f"Parameter 'zoom' must be a number, not '{params['zoom']}'.")
     if zoom < 1.0 or zoom > 4.0:
         raise ArgumentZoomException()
+    return zoom
+
+
+def check_openai_key(params: dict[str, Any]) -> str:
+    """
+    OpenAI API key from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        OpenAI API key, not empty.
+    """
+    openai_key: str = parse_text(params, "openai_key")
+    if not openai_key:
+        raise ArgumentOpenAIKeyException()
+    return openai_key
 
 
 # @KA:action pdfix_generate_alternate_text_openai
@@ -378,8 +424,8 @@ def check_zoom(zoom: float) -> None:
 # @KA:desc Which tags get alternate text: a regular expression of tag types (default `Figure|Formula`), or a template
 # `tag_update` that selects tags by their properties. Tags inside a selected tag are not processed separately.
 # @KA:problem "Missing or invalid parameters." (error 12)
-# @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Tags**. Select the tags again and
-# run the action again.
+# @KA:solution The parameters from PDFix Desktop could not be read, a setting is missing or has a wrong value; the rest
+# of the message says which. Check the settings of the action, for example select the tags again, and run it again.
 # @KA:problem "Invalid regex or template. Please check the usage and try again." (error 11)
 # @KA:solution **Tags** is neither a regular expression nor a template. Enter a regular expression such as
 # `Figure|Formula`.
@@ -617,8 +663,8 @@ def check_zoom(zoom: float) -> None:
 # @KA:desc Which tags get a table summary: a regular expression of tag types (default `Table`), or a template
 # `tag_update` that selects tags by their properties. Tags inside a selected tag are not processed separately.
 # @KA:problem "Missing or invalid parameters." (error 12)
-# @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Tags**. Select the tags again and
-# run the action again.
+# @KA:solution The parameters from PDFix Desktop could not be read, a setting is missing or has a wrong value; the rest
+# of the message says which. Check the settings of the action, for example select the tags again, and run it again.
 # @KA:problem "Invalid regex or template. Please check the usage and try again." (error 11)
 # @KA:solution **Tags** is neither a regular expression nor a template. Enter a regular expression such as `Table`.
 # @KA:problem "Failed to load template file." and the next log line shows a PDFix SDK error (error 27)
@@ -789,8 +835,8 @@ def check_zoom(zoom: float) -> None:
 # @KA:desc Which tags get MathML: a regular expression of tag types (default `Formula`), or a template `tag_update` that
 # selects tags by their properties. Tags inside a selected tag are not processed separately.
 # @KA:problem "Missing or invalid parameters." (error 12)
-# @KA:solution The parameters from PDFix Desktop could not be read or do not contain **Tags**. Select the tags again and
-# run the action again.
+# @KA:solution The parameters from PDFix Desktop could not be read, a setting is missing or has a wrong value; the rest
+# of the message says which. Check the settings of the action, for example select the tags again, and run it again.
 # @KA:problem "Invalid regex or template. Please check the usage and try again." (error 11)
 # @KA:solution **Tags** is neither a regular expression nor a template. Enter a regular expression such as `Formula`.
 # @KA:problem "Failed to load template file." and the next log line shows a PDFix SDK error (error 27)
@@ -917,67 +963,59 @@ def check_zoom(zoom: float) -> None:
 # @KA:solution OpenAI rejected the request; the rest of the message says why, for example that the prompt or image is
 # not allowed. Change the prompt or the model and run the action again.
 def run_subcommand(args) -> None:
-    # Check order as in other actions: output extension, output folder, input, zoom, params, then keys
+    # Check order as in other actions: output extension, output folder, input, params, then keys
     extensions, message = OUTPUT_EXTENSIONS[args.command]
     output_extension: str = check_output_file(args.output, extensions, message)
+    is_xml_input: bool = False
     if output_extension == ".pdf":
         check_input_pdf(args.input)
     elif args.command == "generate-alt-text" and Path(args.input).suffix.lower() == ".xml":
         check_input_xml(args.input)
+        is_xml_input = True
     else:
         check_input_image(args.input)
-    check_zoom(args.zoom)
 
-    tag_filter: str | Path | dict = resolve_regex_template(args) if output_extension == ".pdf" else ""
+    params: dict[str, Any] = read_params(args.params)
+    tag_names: Any = check_regex_or_template(params, "tag_names") if output_extension == ".pdf" else ""
+    model: str = check_model(params)
+    prompt_creator: PromptCreator = PromptCreator(parse_text(params, "prompt"), args.command, is_xml_input)
+    lang: str = DEFAULT_LANG if args.command == "generate-mathml" else parse_text(params, "lang")
+    mathml_version: str = check_mathml_version(params) if args.command == "generate-mathml" else DEFAULT_MATHML_VERSION
+    openai_key: str = check_openai_key(params)
 
-    if not args.openai_key:
-        raise ArgumentOpenAIKeyException()
+    if output_extension != ".pdf":
+        if is_xml_input:
+            process_xml(openai_key, args.input, args.output, model, lang, prompt_creator)
+        else:
+            process_image(
+                args.command, openai_key, args.input, args.output, model, lang, mathml_version, prompt_creator
+            )
+        return
 
-    if isinstance(tag_filter, dict):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
+    overwrite: bool = check_overwrite(params)
+    tag_count: int = check_tag_count(params)
+    zoom: float = check_zoom(params)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as template_file:
+        regex_template: str | Path = tag_names if isinstance(tag_names, str) else Path(template_file.name)
+        if isinstance(tag_names, dict):
             with open(template_file.name, "w", encoding="utf-8") as template_file_write:
-                json.dump(tag_filter, template_file_write)
-            process_cli(args, Path(template_file.name))
-    else:
-        process_cli(args, tag_filter)
-
-
-def process_cli(args, regex_template: str | Path) -> None:
-    """
-    Run the command for the checked input and output: PDF -> PDF, image -> TXT or XML, MathML XML -> TXT.
-
-    Args:
-        args: Parsed and checked CLI arguments.
-        regex_template (str | Path): Regex or path to template JSON for matching tags (PDF -> PDF only).
-    """
-    lang: str = getattr(args, "lang", DEFAULT_LANG)
-    mathml_version: str = getattr(args, "mathml_version", DEFAULT_MATHML_VERSION)
-    is_xml_input: bool = Path(args.input).suffix.lower() == ".xml"
-    prompt_creator: PromptCreator = PromptCreator(args.prompt, args.command, is_xml_input)
-
-    if Path(args.output).suffix.lower() == ".pdf":
+                json.dump(tag_names, template_file_write)
         process_pdf(
             args.command,
             args.name,
             args.key,
-            args.openai_key,
+            openai_key,
             args.input,
             args.output,
-            args.model,
+            model,
             lang,
             mathml_version,
-            args.overwrite,
+            overwrite,
             regex_template,
             prompt_creator,
-            args.tags_count,
-            args.zoom,
+            tag_count,
+            zoom,
             args.password,
-        )
-    elif is_xml_input:
-        process_xml(args.openai_key, args.input, args.output, args.model, lang, prompt_creator)
-    else:
-        process_image(
-            args.command, args.openai_key, args.input, args.output, args.model, lang, mathml_version, prompt_creator
         )
 
 
@@ -996,17 +1034,10 @@ def main():
         [
             "name",
             "key",
-            "openai-key",
             "input",
             "output",
             "password",
-            "model",
-            "lang",
             "params",
-            "overwrite",
-            "prompt",
-            "tags-count",
-            "zoom",
         ],
     )
     parser_generate_table_summary.set_defaults(func=run_subcommand)
@@ -1022,17 +1053,10 @@ def main():
         [
             "name",
             "key",
-            "openai-key",
             "input",
             "output",
             "password",
-            "model",
-            "lang",
             "params",
-            "overwrite",
-            "prompt",
-            "tags-count",
-            "zoom",
         ],
         True,
         "PDF or image or XML",
@@ -1049,17 +1073,10 @@ def main():
         [
             "name",
             "key",
-            "openai-key",
             "input",
             "output",
             "password",
-            "model",
             "params",
-            "mathml-version",
-            "overwrite",
-            "prompt",
-            "tags-count",
-            "zoom",
         ],
     )
     parser_generate_mathml.set_defaults(func=run_subcommand)

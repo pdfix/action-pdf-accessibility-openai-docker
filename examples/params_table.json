@@ -11,5 +11,33 @@
                 "value": ".*"
             }
         ]
+    },
+    {
+        "name": "openai_key",
+        "value": ""
+    },
+    {
+        "name": "model",
+        "value": "gpt-4o-mini"
+    },
+    {
+        "name": "prompt",
+        "value": ""
+    },
+    {
+        "name": "lang",
+        "value": "English"
+    },
+    {
+        "name": "overwrite",
+        "value": false
+    },
+    {
+        "name": "tag_count",
+        "value": "2"
+    },
+    {
+        "name": "zoom",
+        "value": "2.0"
     }
 ]

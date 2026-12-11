@@ -65,4 +65,5 @@ class ParamsParser:
         if item_name is not None and item_value is not None:
             self.params[item_name] = item_value
         else:
-            logger.error(f"Invalid param: {dict_item}")
+            # Log only the name: values can hold secrets like AWS keys
+            logger.error(f"Invalid param without name or value: {item_name}")

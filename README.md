@@ -42,76 +42,49 @@ The output extension selects the mode: `.pdf` processes the tags of a tagged PDF
 
 | Option | Required | Type / expected value | Description |
 |---|:---:|---|---|
-| `--openai-key` | yes | String | OpenAI API key |
 | `--input`, `-i` | yes | Path to `.pdf`, image or `.xml` as supported by the command | Input file |
 | `--output`, `-o` | yes | Path to `.pdf`, `.txt` or `.xml` as supported by the command | Output file; its folder must exist |
 | `--password` | no | String (default: empty) | Password to open a password-protected PDF |
-| `--model` | no | One of `chat-latest`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `gpt-4o-mini`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5.2`, `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.5`, `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-6-astra`, `o3` (default `gpt-4o-mini`) | OpenAI model; your OpenAI project must have access to it |
-| `--prompt` | no | Text (default: prompt of the command, see `prompts/`) | Your own prompt; `{lang}` and `{math_ml_version}` are replaced |
-| `--params` | no | Path to a `.json` file | Tag filter for PDF → PDF (see [Params JSON](#params-json)) |
-| `--overwrite` | no | Boolean (default `false`) | PDF → PDF: replace existing alternate text / summary / MathML of the same version |
-| `--tags-count` | no | Integer (default `2`) | PDF → PDF: surrounding tags added to the prompt as context, half before and half after the tag |
-| `--zoom` | no | Float 1.0–4.0 (default `2.0`) | PDF → PDF: zoom level for rendering each tag into an image |
+| `--params` | yes | Path to a `.json` file | OpenAI key, model, prompt and the other options (see [Params JSON](#params-json)) |
 | `--name` | no | String | PDFix license name (PDF → PDF) |
 | `--key` | no | String | PDFix license key (PDF → PDF) |
 
-### `generate-alt-text` and `generate-table-summary`
-
-| Option | Required | Type / expected value | Description |
-|---|:---:|---|---|
-| `--lang` | no | Language name (default `English`) | Language of the answer, for example `German` or `Slovenčina` |
-
-### `generate-mathml`
-
-| Option | Required | Type / expected value | Description |
-|---|:---:|---|---|
-| `--mathml-version` | no | One of `mathml-1`, `mathml-2`, `mathml-3`, `mathml-4` (default `mathml-4`) | MathML version asked from OpenAI; also the name of the associated file (`mathml-4.xml`) |
-
 ## Params JSON
 
-`--params` points to a JSON array of parameter objects. Each object has at least `name` and `value`; the CLI reads those fields to decide which tags to process (PDF → PDF only).
+`--params` points to a JSON array of parameter objects, as PDFix Desktop writes it. Each object has at least `name` and `value`. All params of the mode are required: image / XML → file needs only the first group.
 
-### `tag_names`
+| Name | Mode | Value (PDFix Desktop default) | Description |
+|---|---|---|---|
+| `openai_key` | all | Text | OpenAI API key |
+| `model` | all | One of `chat-latest`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `gpt-4o-mini`, `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5.2`, `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.5`, `gpt-5.6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-6-astra`, `o3` (`gpt-4o-mini`) | OpenAI model; your OpenAI project must have access to it |
+| `prompt` | all | Text; empty = prompt of the command, see `prompts/` | Your own prompt; `{lang}` and `{math_ml_version}` are replaced |
+| `lang` | all, `generate-alt-text` and `generate-table-summary` | Language name (`English`) | Language of the answer, for example `German` or `Slovenčina` |
+| `mathml_version` | all, `generate-mathml` | One of `mathml-1`, `mathml-2`, `mathml-3`, `mathml-4` (`mathml-4`) | MathML version asked from OpenAI; also the name of the associated file (`mathml-4.xml`) |
+| `tag_names` | PDF → PDF | ECMAScript regex of tag names, or a template `tag_update` object (`Figure\|Formula`, `Table`, `Formula`) | Tags to process |
+| `overwrite` | PDF → PDF | `true` or `false` (`false`) | Replace existing alternate text / summary / MathML of the same version |
+| `tag_count` | PDF → PDF | Whole number, 0 or more, as number or text (`2`) | Surrounding tags added to the prompt as context, half before and half after the tag |
+| `zoom` | PDF → PDF | Number or text, range **1.0–4.0** (`2.0`) | Zoom level for rendering each tag into an image |
 
-`tag_names` is an ECMAScript regular expression matching tag names, or a template `tag_update` object.
-
-Example (`examples/params_alt_text.json`) — match `Figure` or `Formula` tags:
+Examples for PDF → PDF with the defaults: `examples/params_alt_text.json`, `examples/params_table.json` and `examples/params_mathml.json`; fill in `openai_key`. Use `".*"` in `tag_names` to match all tags. A minimal params file for image → TXT:
 
 ```json
 [
-    {
-        "title": "Tags",
-        "desc": "Specify the tags using a ECMAScript regular expression or define them by template tag_update",
-        "name": "tag_names",
-        "type": "tag",
-        "value": "Figure|Formula",
-        "values": [
-            {
-                "desc": "All tags",
-                "value": ".*"
-            }
-        ]
-    }
+    {"name": "openai_key", "value": "sk-..."},
+    {"name": "model", "value": "gpt-4o-mini"},
+    {"name": "prompt", "value": ""},
+    {"name": "lang", "value": "English"}
 ]
 ```
 
-Use `"value": ".*"` to match all tags. Command-specific defaults when `--params` is omitted:
-
-| Command | Default `tag_names` |
-|---|---|
-| `generate-alt-text` | `Figure\|Formula` |
-| `generate-table-summary` | `Table` |
-| `generate-mathml` | `Formula` |
-
 ## How it works
 
-- **PDF → PDF:** every tag matching `tag_names` (tags inside a matching tag are not visited) is rendered from its first page at `--zoom` into a JPEG and sent to OpenAI with the prompt and the text of the surrounding tags (`--tags-count`). Without `--overwrite`, tags that already have alternate text, a table summary or a MathML associated file of the version are skipped. Tags without a page or bounding box are skipped with a warning.
+- **PDF → PDF:** every tag matching `tag_names` (tags inside a matching tag are not visited) is rendered from its first page at `zoom` into a JPEG and sent to OpenAI with the prompt and the text of the surrounding tags (`tag_count`). Without `overwrite`, tags that already have alternate text, a table summary or a MathML associated file of the version are skipped. Tags without a page or bounding box are skipped with a warning.
 - **Results in the PDF:** alternate text goes to the tag's `Alt`; the table summary to the `Summary` attribute of the `Table` attribute object; MathML to an associated file (AF) of the tag: file `mathml-<n>.xml`, AFRelationship `Supplement`, subtype `application/mathml+xml`, added as the first AF and created by PDFix SDK like in PDFix Desktop.
 - **MathML is checked:** code fences and text around the `math` element are removed, named entities such as `&lambda;` are replaced with their characters, the MathML namespace is added and the formula is wrapped in `semantics` with the annotation `Generated by OpenAI`. An answer without well-formed MathML leaves the tag unchanged (PDF, warning) or fails with error 35 (image → XML).
 - **Errors in PDF → PDF:** an error of one tag (an OpenAI request error 30, invalid MathML 35, no text 36, rendering 23) is logged as a warning and the next tag is processed; the log ends with the number of unchanged tags. Errors that would fail for every tag (31 key, 32 quota, 33 service or connection, 34 model) stop the run, and no output is saved.
 - **Image / XML → file:** the image (or MathML) is sent with the prompt of the command; the answer is saved as it is (MathML checked as above). An empty answer fails with error 36.
-- **Language:** `--lang` is put into the prompt; the language names offered in PDFix Desktop (for example `Slovenčina`) are sent together with their English name.
-- **Checks before processing:** output extension (17) and folder (13), input (14 / 15 / 16), zoom (18), params (11 / 12), OpenAI key (19), then the PDFix license.
+- **Language:** `lang` is put into the prompt; the language names offered in PDFix Desktop (for example `Slovenčina`) are sent together with their English name.
+- **Checks before processing:** output extension (17) and folder (13), input (14 / 15 / 16), params (11 / 12) and zoom (18), OpenAI key (19), then the PDFix license.
 
 ## Exit codes
 
@@ -141,41 +114,29 @@ Use `"value": ".*"` to match all tags. Command-specific defaults when `--params`
 
 ## Examples
 
-Alternate text for Figure and Formula tags:
+Alternate text for Figure and Formula tags (`params_alt_text.json` with your OpenAI key filled in):
 
 ```bash
 docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest \
-  generate-alt-text --openai-key "${OPENAI_API_KEY}" \
-  --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
-  -i /data/input.pdf -o /data/output.pdf \
-  --params /data/examples/params_alt_text.json --lang German --overwrite true
+  generate-alt-text --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
+  -i /data/input.pdf -o /data/output.pdf --params /data/params_alt_text.json
 ```
 
 Table summaries in a PDF:
 
 ```bash
 docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest \
-  generate-table-summary --openai-key "${OPENAI_API_KEY}" \
-  --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
-  -i /data/input.pdf -o /data/output.pdf
+  generate-table-summary --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
+  -i /data/input.pdf -o /data/output.pdf --params /data/params_table.json
 ```
 
-MathML for Formula tags, rendered at zoom 3:
+MathML from a formula image (params with `mathml_version`), then alternate text from that MathML (params with `lang`):
 
 ```bash
 docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest \
-  generate-mathml --openai-key "${OPENAI_API_KEY}" \
-  --name "${LICENSE_NAME}" --key "${LICENSE_KEY}" \
-  -i /data/input.pdf -o /data/output.pdf --zoom 3.0 --mathml-version mathml-3
-```
-
-MathML from a formula image, then alternate text from that MathML:
-
-```bash
+  generate-mathml -i /data/formula.jpg -o /data/formula.xml --params /data/params_mathml_image.json
 docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest \
-  generate-mathml --openai-key "${OPENAI_API_KEY}" -i /data/formula.jpg -o /data/formula.xml
-docker run --rm -v "$(pwd)":/data -w /data pdfix/pdf-accessibility-openai:latest \
-  generate-alt-text --openai-key "${OPENAI_API_KEY}" -i /data/formula.xml -o /data/formula.txt
+  generate-alt-text -i /data/formula.xml -o /data/formula.txt --params /data/params_alt_text_image.json
 ```
 
 ## Help & support
